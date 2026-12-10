@@ -289,35 +289,6 @@ button { font: inherit; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 .rank-head .num, .rank-head .pos { font: 13px var(--sans); color: var(--mu); }
-
-/* ---------- /screen price candles ---------- */
-.candles { background: var(--card); border: 1px solid var(--ln); border-radius: 14px; padding: 16px 20px; }
-.candles header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; }
-.candles h3 { font-size: 17px; display: flex; align-items: baseline; gap: 12px; min-width: 0; }
-.candles-last { font-size: 15px; color: var(--i2); }
-.seg { display: flex; background: var(--rs); border-radius: 10px; padding: 2px; gap: 2px; flex: none; }
-.seg button {
-  height: 28px; min-width: 44px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent;
-  font: 13px var(--mono); color: var(--i2); cursor: pointer; transition: background-color 150ms var(--ease), color 150ms var(--ease);
-}
-.seg button:hover { color: var(--ink); }
-.seg button.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, .06); }
-.candles-box { position: relative; height: 260px; }
-.candles-tip {
-  position: absolute; z-index: 3; width: 160px; pointer-events: none;
-  display: grid; gap: 6px; padding: 10px 12px;
-  background: var(--card); border: 1px solid var(--ln2); border-radius: 10px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, .08);
-  font: 12px/1.3 var(--mono); font-variant-numeric: tabular-nums;
-}
-.candles-tip-time { color: var(--mu); }
-.candles-tip dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; }
-.candles-tip dt { color: var(--i2); font-family: var(--sans); }
-.candles-tip dd { margin: 0; text-align: right; color: var(--ink); }
-.candles-tip-chg { text-align: right; color: var(--mu); }
-.candles-tip-chg.up { color: #16a34a; }
-.candles-tip-chg.down { color: #dc2626; }
-
 /* ---------- language switch ---------- */
 .lang { display: inline-flex; background: var(--rs); border-radius: 8px; padding: 2px; gap: 2px; flex: none; }
 .lang button {

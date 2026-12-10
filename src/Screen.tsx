@@ -10,7 +10,6 @@ import { DishDetail } from './components/DishDetail';
 import { useToasts } from './components/Toasts';
 import { LiveFeed } from './components/LiveFeed';
 import { IngredientsPanel } from './components/IngredientsPanel';
-import { PriceCandles } from './components/PriceCandles';
 import { LangSwitch, useI18n } from './lib/i18n';
 
 const PHONE_URL = window.location.origin + '/';
@@ -124,13 +123,6 @@ export default function Screen() {
             {selIndex >= 0 && (
               <motion.div key={selId} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={T.move}>
                 <DishDetail dish={dishes[selIndex]} rank={selIndex + 1} />
-              </motion.div>
-            )}
-          </AnimatePresence>
-          <AnimatePresence mode="wait" initial={false}>
-            {selIndex >= 0 && (
-              <motion.div key={`c-${selId}`} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={T.move}>
-                <PriceCandles dish={dishes[selIndex]} tick={snapshot.at} />
               </motion.div>
             )}
           </AnimatePresence>

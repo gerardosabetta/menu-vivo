@@ -63,15 +63,6 @@ const es = {
   math: (rank: number, p: string, lo: string, hi: string, s: string, raw: string) =>
     `Puesto ${rank} → popularidad ${p} → rango ${lo}…${hi} → presión ${s} → sin tope ${raw} →`,
   final: (adj: string) => `final ${adj}`,
-  // candles
-  priceOf: (dish: string) => `Precio de ${dish}`,
-  periodAria: 'Período de cada vela',
-  candlesAria: (dish: string, s: number) => `Velas de precio de ${dish}, ${s} segundos cada una`,
-  open: 'Apertura',
-  high: 'Máximo',
-  low: 'Mínimo',
-  close: 'Cierre',
-  base: 'base',
   // admin
   views: 'Vista',
   backoffice: 'Backoffice',
@@ -185,14 +176,6 @@ const en: Dict = {
   math: (rank, p, lo, hi, s, raw) =>
     `Rank ${rank} → popularity ${p} → range ${lo}…${hi} → pressure ${s} → uncapped ${raw} →`,
   final: (adj) => `final ${adj}`,
-  priceOf: (dish) => `${dish} price`,
-  periodAria: 'Period of each candle',
-  candlesAria: (dish, s) => `${dish} price candles, ${s} seconds each`,
-  open: 'Open',
-  high: 'High',
-  low: 'Low',
-  close: 'Close',
-  base: 'base',
   views: 'View',
   backoffice: 'Back office',
   client: 'Customer',
