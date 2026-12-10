@@ -163,3 +163,9 @@
 .adm .demo-reset:hover { background: var(--rs); }
 .adm .demo-reset.confirm { background: var(--ac); border-color: var(--ac); color: #fff; }
 .adm .demo-reset:disabled { cursor: progress; opacity: .6; }
+
+/* Policy sliders */
+.adm .pr-slider { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; }
+.adm .pr-slider input { grid-column: 1 / -1; width: 100%; height: 20px; }
+.adm .pr-slider input.d { accent-color: var(--ac); }
+.adm .pr-slider input.u { accent-color: var(--up); }

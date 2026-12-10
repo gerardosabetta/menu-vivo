@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Cone } from '../components/Cone';
 import { money } from '../lib/format';
 import { AXIS_MIN, AXIS_SPAN } from '../lib/scale';
@@ -333,19 +333,50 @@ const POLICY_ROWS = [
   ['up_star', 'Suba máx. si es estrella', '+'],
 ] as const;
 
-function Policy({ policy }: { policy: NonNullable<ReturnType<typeof useAdminSnapshot>['snapshot']>['policy'] }) {
+type PolicyValues = NonNullable<ReturnType<typeof useAdminSnapshot>['snapshot']>['policy'];
+const POLICY_MAX: Record<keyof PolicyValues, number> = { down_cold: 60, down_star: 60, up_cold: 40, up_star: 40 };
+
+/** Pricing policy as sliders. Each change calls admin_set_policy; the DB trigger reprices and every screen updates. */
+function Policy({ policy }: { policy: PolicyValues }) {
+  const toasts = useToasts();
+  const [draft, setDraft] = useState<PolicyValues | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const shown = draft ?? policy;
+
+  function change(k: keyof PolicyValues, v: number) {
+    const next = { ...shown, [k]: v };
+    setDraft(next);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(async () => {
+      const { error } = await supabase.rpc('admin_set_policy', {
+        p_down_cold: next.down_cold, p_down_star: next.down_star, p_up_cold: next.up_cold, p_up_star: next.up_star,
+      });
+      if (error) toasts.push(`No se pudo cambiar la política: ${error.message}`, 'err');
+      // let the broadcast take over once it arrives
+      setTimeout(() => setDraft(null), 1500);
+    }, 200);
+  }
+
   return (
     <div className="pol">
       <h3>Política de precios</h3>
       {POLICY_ROWS.map(([k, label, sign]) => (
-        <div className="pr-row" key={k}>
+        <label className="pr-row pr-slider" key={k}>
           <span>{label}</span>
-          <span className={`num pv ${sign === '−' ? 'd' : 'u'}`}>{sign}{Number(policy[k])}%</span>
-        </div>
+          <span className={`num pv ${sign === '−' ? 'd' : 'u'}`}>{sign}{Number(shown[k])}%</span>
+          <input
+            type="range"
+            min={0}
+            max={POLICY_MAX[k]}
+            step={1}
+            value={Number(shown[k])}
+            onChange={(e) => change(k, Number(e.target.value))}
+            className={sign === '−' ? 'd' : 'u'}
+            aria-label={label}
+          />
+        </label>
       ))}
-      <p className="mu xs hint">
-        Se cambia desde el SQL Editor: <code>update price_policy set up_star = 30;</code>
-      </p>
+      <p className="mu xs hint">Cada cambio recalcula todos los precios al instante</p>
     </div>
   );
 }
