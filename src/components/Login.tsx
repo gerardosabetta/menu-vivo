@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { signOut, useAuth } from '../lib/useAuth';
+import { LangSwitch, useI18n } from '../lib/i18n';
 
 type Mode = 'phone' | 'admin';
 
@@ -11,6 +12,7 @@ type Mode = 'phone' | 'admin';
  */
 export function Login({ mode }: { mode: Mode }) {
   const { isGuest } = useAuth();
+  const { t } = useI18n();
   const [busy, setBusy] = useState<null | 'guest' | 'google'>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -36,7 +38,7 @@ export function Login({ mode }: { mode: Mode }) {
       setBusy(null);
       setError(
         /not enabled|unsupported provider/i.test(error.message)
-          ? 'El acceso con Google todavía no está habilitado en Supabase.'
+          ? t.googleDisabled
           : error.message,
       );
     }
@@ -44,29 +46,29 @@ export function Login({ mode }: { mode: Mode }) {
 
   return (
     <main className="login">
-      <h1>Menú Vivo</h1>
+      <div className="phone-top"><h1>{t.brand}</h1><LangSwitch /></div>
       <p className="sub">
         {mode === 'admin'
-          ? 'El backoffice es para cuentas reales. Entrá con Google.'
-          : 'Precios que se ajustan solos. Entrá para pedir.'}
+          ? t.loginAdmin
+          : t.loginPhone}
       </p>
 
       {mode === 'admin' && isGuest && (
         <p className="login-note">
-          Estás como invitado: podés pedir, pero no ver el backoffice.{' '}
-          <button className="link" onClick={signOut}>Salir</button>
+          {t.loginGuestNote}{' '}
+          <button className="link" onClick={signOut}>{t.signOut}</button>
         </p>
       )}
 
       {mode === 'phone' && (
         <button className="order login-guest" disabled={busy !== null} onClick={guest}>
-          {busy === 'guest' ? 'Entrando…' : 'Entrar como invitado'}
+          {busy === 'guest' ? t.entering : t.enterGuest}
         </button>
       )}
 
       <button className="order login-google" disabled={busy !== null} onClick={google}>
         <GoogleMark />
-        {busy === 'google' ? 'Abriendo Google…' : 'Continuar con Google'}
+        {busy === 'google' ? t.openingGoogle : t.continueGoogle}
       </button>
 
       {error && <p className="feedback err">{error}</p>}
@@ -77,12 +79,13 @@ export function Login({ mode }: { mode: Mode }) {
 /** Small "who am I · Salir" chip for headers. */
 export function AccountChip() {
   const { user, isGuest } = useAuth();
+  const { t } = useI18n();
   if (!user) return null;
   const name = (user.user_metadata?.full_name as string | undefined) ?? user.email;
   return (
     <span className="account-chip">
-      {isGuest ? 'Invitado' : name}
-      <button className="link" onClick={signOut}>Salir</button>
+      {isGuest ? t.guest : name}
+      <button className="link" onClick={signOut}>{t.signOut}</button>
     </span>
   );
 }

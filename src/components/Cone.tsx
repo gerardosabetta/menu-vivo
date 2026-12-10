@@ -3,6 +3,7 @@ import { T } from '../lib/motion';
 import type { Dish, Policy } from '../lib/types';
 import { AXIS_MAX, AXIS_MIN, AXIS_SPAN } from '../lib/scale';
 import { pct } from '../lib/format';
+import { useI18n } from '../lib/i18n';
 
 const W = 640;
 const H = 400;
@@ -23,12 +24,13 @@ export function Cone({
   selected: string | null;
   onSelect: (id: string) => void;
 }) {
+  const { t } = useI18n();
   const up = `${px(0)},${py(policy.up_cold)} ${px(1)},${py(policy.up_star)}`;
   const down = `${px(1)},${py(-policy.down_star)} ${px(0)},${py(-policy.down_cold)}`;
 
   return (
     <svg className="cone" viewBox={`0 0 ${W} ${H}`} role="img"
-      aria-label="Rango permitido de ajuste según popularidad">
+      aria-label={t.coneAria}>
       {TICKS.map((t) => (
         <g key={t}>
           <line x1={M.l} x2={W - M.r} y1={py(t)} y2={py(t)} className={t === 0 ? 'cone-zero' : 'cone-grid'} />
@@ -53,10 +55,10 @@ export function Cone({
         −{policy.down_cold}%
       </motion.text>
 
-      <text x={px(0)} y={H - 14} className="cone-axis">no se vende</text>
-      <text x={px(1)} y={H - 14} textAnchor="end" className="cone-axis">estrella</text>
+      <text x={px(0)} y={H - 14} className="cone-axis">{t.noSale}</text>
+      <text x={px(1)} y={H - 14} textAnchor="end" className="cone-axis">{t.star}</text>
       <text x={(px(0) + px(1)) / 2} y={H - 14} textAnchor="middle" className="cone-axis muted">
-        popularidad →
+        {t.popularity}
       </text>
 
       {dishes.map((d) => {
@@ -82,7 +84,7 @@ export function Cone({
         );
       })}
       <text x={W - M.r} y={M.t - 4} textAnchor="end" className="cone-axis muted">
-        ajuste ↑ ({AXIS_MIN}% … +{AXIS_MAX}%)
+        {t.adjustAxis(AXIS_MIN, AXIS_MAX)}
       </text>
     </svg>
   );

@@ -8,20 +8,22 @@ import type { Dish } from './lib/types';
 import { useAuth } from './lib/useAuth';
 import { AccountChip, Login } from './components/Login';
 import { useToasts } from './components/Toasts';
+import { LangSwitch, useI18n } from './lib/i18n';
 
 export default function Phone() {
   const toasts = useToasts();
-  const { snapshot, error } = useMenu((n) => toasts.restockCountdown(n.name, n.seconds));
+  const { t, ing } = useI18n();
+  const { snapshot, error } = useMenu((n) => toasts.restockCountdown(ing(n.name), n.seconds));
   // Orders in flight per dish. Buttons never block: you can keep tapping while orders resolve.
   const [inFlight, setInFlight] = useState<Record<string, number>>({});
   const { session, loading } = useAuth();
   // The menu keeps the order the guest first saw; prices and badges update, cards never jump
   const frozenOrder = useRef<string[] | null>(null);
 
-  if (loading) return <p className="status">Cargando…</p>;
+  if (loading) return <p className="status">{t.loading}</p>;
   if (!session) return <Login mode="phone" />;
-  if (error) return <p className="status error">Error: {error}</p>;
-  if (!snapshot) return <p className="status">Cargando menú…</p>;
+  if (error) return <p className="status error">{t.error(error)}</p>;
+  if (!snapshot) return <p className="status">{t.loadingMenu}</p>;
 
   const top = topThree(snapshot.dishes);
   const offer = offerOfTheDay(snapshot.dishes);
@@ -39,25 +41,25 @@ export default function Phone() {
     bump(d.id, 1);
     const { error } = await supabase.rpc('place_order', { p_dish_id: d.id });
     bump(d.id, -1);
-    if (!error) return toasts.push(`Pedido: ${d.name} · ${money(d.price)}`, 'ok');
+    if (!error) return toasts.push(t.ordered(d.name, money(d.price)), 'ok');
     const out = error.message.match(/^out_of_stock: (.+)$/);
-    if (out) toasts.push(`Sin stock de ${out[1].toLowerCase()}: ${d.name} no disponible`, 'err', 5000);
-    else if (error.message.startsWith('login_required')) toasts.push('Tu sesión venció, volvé a entrar', 'err');
-    else toasts.push(`No se pudo pedir ${d.name}, probá de nuevo`, 'err');
+    if (out) toasts.push(t.outOf(ing(out[1]).toLowerCase(), d.name), 'err', 5000);
+    else if (error.message.startsWith('login_required')) toasts.push(t.sessionExpired, 'err');
+    else toasts.push(t.orderFailed(d.name), 'err');
   }
 
   return (
     <main className="phone">
       <header>
         <div className="phone-top">
-          <h1>Menú Vivo</h1>
-          <AccountChip />
+          <h1>{t.brand}</h1>
+          <div className="top-actions"><LangSwitch /><AccountChip /></div>
         </div>
-        <p className="sub">Los precios se ajustan solos según stock, vencimientos y lo que más se pide.</p>
+        <p className="sub">{t.phoneSub}</p>
       </header>
 
       <section className={`offer ${offer ? '' : 'empty'}`} aria-hidden={!offer}>
-        <span className="offer-tag">Oferta del día</span>
+        <span className="offer-tag">{t.offerOfDay}</span>
         <AnimatePresence mode="wait" initial={false}>
         <motion.div key={offer?.id ?? 'none'} className="offer-body"
           initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={T.move}>
@@ -81,9 +83,9 @@ export default function Phone() {
               <div className="dish-row">
                 <div className="info">
                   <h2>
-                    {d.name} {top.has(d.id) && <span className="badge">Top {rankOf.get(d.id)}</span>}
+                    {d.name} {top.has(d.id) && <span className="badge">{t.top(rankOf.get(d.id)!)}</span>}
                   </h2>
-                  <p className="sold">{d.sales_today} vendidos hoy</p>
+                  <p className="sold">{t.soldToday(d.sales_today)}</p>
                 </div>
                 <div className="prices">
                   <s className="base" style={{ visibility: d.price !== d.base_price ? 'visible' : 'hidden' }}>
@@ -95,7 +97,7 @@ export default function Phone() {
               </div>
               <motion.button className="order" disabled={soldOut} onClick={() => order(d)}
                 whileTap={soldOut ? undefined : { scale: 0.98 }} transition={T.quick}>
-                <span>{soldOut ? 'Sin stock' : `Pedir · ${money(d.price)}`}</span>
+                <span>{soldOut ? t.soldOut : t.order(money(d.price))}</span>
                 <span className="inflight" style={{ visibility: n > 0 ? 'visible' : 'hidden' }}>
                   {n > 1 ? `×${n}` : '…'}
                 </span>

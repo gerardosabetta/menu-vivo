@@ -10,6 +10,7 @@ import { AccountChip } from '../components/Login';
 import { useToasts } from '../components/Toasts';
 import { DemoControls } from './DemoControls';
 import { supabase } from '../lib/supabase';
+import { LangSwitch, useI18n } from '../lib/i18n';
 
 const ROW_H = 44;
 const toX = (v: number) => ((v - AXIS_MIN) / AXIS_SPAN) * 100;
@@ -17,10 +18,7 @@ const pct = (a: number) =>
   `${a > 0 ? '+' : a < 0 ? '−' : ''}${Math.abs(a).toFixed(1).replace('.', ',')}%`;
 const tone = (a: number) => (a < -0.5 ? 'd' : a > 0.5 ? 'u' : '');
 const num = (n: number) => (+n.toFixed(1)).toLocaleString('es-AR');
-const ago = (iso: string, now: number) => {
-  const s = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000));
-  return s < 60 ? `hace ${s} s` : `hace ${Math.round(s / 60)} min`;
-};
+const secondsAgo = (iso: string, now: number) => Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000));
 
 function useNow(ms = 1000) {
   const [now, setNow] = useState(Date.now());
@@ -35,6 +33,7 @@ export default function Admin() {
   const { snapshot, error, live, receivedAt } = useAdminSnapshot();
   const [selected, setSelected] = useState<string | null>(null);
   const now = useNow();
+  const { t } = useI18n();
 
   const dishes = snapshot?.dishes ?? [];
   const offer = offerOfTheDay(dishes);
@@ -45,18 +44,19 @@ export default function Admin() {
     <div className="adm">
       <header className="adm-bar">
         <div className="in">
-          <div className="logo"><i /><span>Menú vivo</span></div>
-          <nav className="seg" aria-label="Vista">
-            <a href="/admin" className="on">Backoffice</a>
-            <a href="/">Cliente</a>
-            <a href="/screen">Pantalla</a>
+          <div className="logo"><i /><span>{t.brand}</span></div>
+          <nav className="seg" aria-label={t.views}>
+            <a href="/admin" className="on">{t.backoffice}</a>
+            <a href="/">{t.client}</a>
+            <a href="/screen">{t.screen}</a>
           </nav>
+          <LangSwitch />
           <AccountChip />
           <div className="live">
             <span className={`dot ${live ? '' : 'off'}`} />
             <span className="t">
-              {live ? 'En vivo' : 'Reconectando…'}
-              {receivedAt > 0 && ` · actualizado ${ago(new Date(receivedAt).toISOString(), now)}`}
+              {live ? t.live : t.reconnecting}
+              {receivedAt > 0 && t.updated(t.ago(secondsAgo(new Date(receivedAt).toISOString(), now)))}
             </span>
           </div>
         </div>
@@ -65,13 +65,13 @@ export default function Admin() {
       <main className="bo">
         <div className="ph">
           <div>
-            <h1>Servicio de hoy</h1>
-            <p>Precios recalculados en Postgres con cada lote de pedidos</p>
+            <h1>{t.todayService}</h1>
+            <p>{t.todaySub}</p>
           </div>
         </div>
 
-        {error && <p className="err">No se pudo cargar: {error}</p>}
-        {!snapshot && !error && <p className="mu">Cargando…</p>}
+        {error && <p className="err">{t.loadFailed(error)}</p>}
+        {!snapshot && !error && <p className="mu">{t.loading}</p>}
 
         {snapshot && (
           <>
@@ -80,8 +80,8 @@ export default function Admin() {
             <div className="grid">
               <section className="pn">
                 <div className="hd">
-                  <h2>Cono de precios</h2>
-                  <span className="mu sm">cuanto más popular, menos se mueve</span>
+                  <h2>{t.priceCone}</h2>
+                  <span className="mu sm">{t.priceConeSub}</span>
                 </div>
                 <Cone policy={snapshot.policy} dishes={dishes} selected={selId} onSelect={setSelected} />
                 {sel && <Why dish={sel} />}
@@ -89,9 +89,9 @@ export default function Admin() {
 
               <section className="pn">
                 <div className="hd">
-                  <h2>Pedidos en vivo</h2>
+                  <h2>{t.liveOrders}</h2>
                   {snapshot.orders.recent[0] && (
-                    <span className="mu num xs">último #{String(snapshot.orders.recent[0].id).padStart(4, '0')}</span>
+                    <span className="mu num xs">{t.lastOrder(String(snapshot.orders.recent[0].id).padStart(4, '0'))}</span>
                   )}
                 </div>
                 <Feed orders={snapshot.orders.recent} now={now} />
@@ -101,16 +101,16 @@ export default function Admin() {
             <div className="two">
               <section className="pn">
                 <div className="hd">
-                  <h2>Ranking por ventas</h2>
-                  <span className="mu sm">tocá un plato para ver por qué</span>
+                  <h2>{t.salesRanking}</h2>
+                  <span className="mu sm">{t.salesRankingSub}</span>
                 </div>
                 <Ranking dishes={dishes} selected={selId} onSelect={setSelected} />
               </section>
 
               <section className="pn">
                 <div className="hd">
-                  <h2>Ingredientes</h2>
-                  <span className="mu sm">stock · vence</span>
+                  <h2>{t.ingredients}</h2>
+                  <span className="mu sm">{t.stockExpiry}</span>
                 </div>
                 <Ingredients items={snapshot.ingredients} />
                 <Policy policy={snapshot.policy} />
@@ -133,6 +133,7 @@ function Stats({
   dishes: Dish[];
   offer: Dish | null;
 }) {
+  const { t, ing } = useI18n();
   const { count, revenue, revenue_base } = snapshot.orders;
   const delta = revenue_base ? ((revenue - revenue_base) / revenue_base) * 100 : 0;
   const expiring = snapshot.ingredients.filter((i) => i.days <= 2 && i.unit === 'kg');
@@ -142,27 +143,27 @@ function Stats({
   return (
     <div className="stats">
       <div className="st">
-        <span>Pedidos</span>
+        <span>{t.stOrders}</span>
         <b className="num">{count.toLocaleString('es-AR')}</b>
-        <small>desde el último reinicio</small>
+        <small>{t.stSinceReset}</small>
       </div>
       <div className="st">
-        <span>Ingresos</span>
+        <span>{t.stRevenue}</span>
         <b className="num">{money(revenue)}</b>
         <small className={tone(delta)}>
-          {revenue_base ? `${pct(delta)} vs precio de carta` : 'sin pedidos todavía'}
+          {revenue_base ? t.stVsMenu(pct(delta)) : t.stNoOrders}
         </small>
       </div>
       <div className="st">
-        <span>Por vencer (≤ 2 días)</span>
+        <span>{t.stExpiring}</span>
         <b className="num">{num(kg)} kg</b>
-        <small>{expiring.map((i) => i.name.toLowerCase()).join(', ') || 'nada por vencer'}</small>
+        <small>{expiring.map((i) => ing(i.name).toLowerCase()).join(', ') || t.nothingExpiring}</small>
       </div>
       <div className="st">
-        <span>Ofertas activas</span>
+        <span>{t.stOffers}</span>
         <b className="num">{offers}</b>
         <small className={offer ? 'd' : ''}>
-          {offer ? `Oferta del día: ${offer.name} ${pct(offer.adj)}` : 'ningún plato con −3% o más'}
+          {offer ? t.stOfferOfDay(offer.name, pct(offer.adj)) : t.stNoOffer}
         </small>
       </div>
     </div>
@@ -170,6 +171,7 @@ function Stats({
 }
 
 function Why({ dish }: { dish: Dish }) {
+  const { t, reason } = useI18n();
   return (
     <div className="why">
       <span className="wn">{dish.name}</span>
@@ -178,17 +180,18 @@ function Why({ dish }: { dish: Dish }) {
       </span>
       {dish.reasons.length ? (
         dish.reasons.map((r) => (
-          <span key={r.text} className={`ch ${r.kind === 'down' ? 'd' : 'u'}`}>{r.text}</span>
+          <span key={r.text} className={`ch ${r.kind === 'down' ? 'd' : 'u'}`}>{reason(r.text)}</span>
         ))
       ) : (
-        <span className="ch">Sin presión, precio de carta</span>
+        <span className="ch">{t.noPressureMenu}</span>
       )}
     </div>
   );
 }
 
 function Feed({ orders, now }: { orders: AdminOrder[]; now: number }) {
-  if (!orders.length) return <p className="mu sm">Todavía no entró ningún pedido</p>;
+  const { t } = useI18n();
+  if (!orders.length) return <p className="mu sm">{t.noOrders}</p>;
   return (
     <div className="feed">
       {orders.slice(0, 9).map((o) => {
@@ -197,10 +200,10 @@ function Feed({ orders, now }: { orders: AdminOrder[]; now: number }) {
           <div className="tk" key={o.id}>
             <span className="no mono">#{String(o.id).padStart(4, '0')}</span>
             <span className="nm">{o.name}</span>
-            <span className="who">{o.who ? `${o.who} · ` : ''}{ago(o.at, now)}</span>
+            <span className="who">{o.who ? `${o.who} · ` : ''}{t.ago(secondsAgo(o.at, now))}</span>
             <span className="pr num">
               {o.price != null ? money(o.price) : '–'}
-              <small className={tone(d)}>{Math.abs(d) >= 0.5 ? pct(d) : 'precio de carta'}</small>
+              <small className={tone(d)}>{Math.abs(d) >= 0.5 ? pct(d) : t.menuPrice}</small>
             </span>
           </div>
         );
@@ -218,6 +221,7 @@ function Ranking({
   selected: string | null;
   onSelect: (id: string) => void;
 }) {
+  const { t } = useI18n();
   // Render in a stable (id) order and move rows with transforms, so React keeps the DOM and CSS animates
   const rank = useMemo(() => new Map(dishes.map((d, i) => [d.id, i])), [dishes]);
   const stable = useMemo(() => [...dishes].sort((a, b) => a.id.localeCompare(b.id)), [dishes]);
@@ -227,11 +231,11 @@ function Ranking({
     <>
       <div className="rh">
         <span />
-        <span>Plato</span>
-        <span>Vendidos</span>
-        <span>Rango permitido</span>
-        <span className="r">Precio</span>
-        <span className="r">vs carta</span>
+        <span>{t.colDish}</span>
+        <span>{t.colSold}</span>
+        <span>{t.colRange}</span>
+        <span className="r">{t.colPrice}</span>
+        <span className="r">{t.colVsMenu}</span>
       </div>
       <div className="rail" style={{ height: dishes.length * ROW_H }}>
         {stable.map((d) => {
@@ -256,7 +260,7 @@ function Ranking({
                 <span className="lo" style={{ left: `${toX(d.band_low)}%`, width: `${toX(0) - toX(d.band_low)}%` }} />
                 <span className="hi" style={{ left: `${toX(0)}%`, width: `${toX(d.band_high) - toX(0)}%` }} />
                 <span className="z" style={{ left: `${toX(0)}%` }} />
-                <span className="rawk" style={{ left: `${toX(d.raw)}%` }} title={`sin tope ${pct(d.raw)}`} />
+                <span className="rawk" style={{ left: `${toX(d.raw)}%` }} title={t.uncapped(pct(d.raw))} />
                 <span className={`mk ${tone(d.adj)}`} style={{ left: `${toX(d.adj)}%` }} />
               </span>
               <span className="p num">{money(d.price)}</span>
@@ -274,6 +278,7 @@ const RESTOCK_SECONDS = 4;
 /** Ingredient rows with admin actions: restock (announced countdown) and expiry date. */
 function Ingredients({ items }: { items: AdminIngredient[] }) {
   const toasts = useToasts();
+  const { t, ing } = useI18n();
   const [busy, setBusy] = useState<Record<string, boolean>>({});
 
   async function restock(i: AdminIngredient) {
@@ -281,43 +286,43 @@ function Ingredients({ items }: { items: AdminIngredient[] }) {
     const { error } = await supabase.rpc('announce_restock', { p_ingredient_id: i.id, p_seconds: RESTOCK_SECONDS });
     if (error) {
       setBusy((b) => ({ ...b, [i.id]: false }));
-      return toasts.push(`No se pudo restockear ${i.name}: ${error.message}`, 'err');
+      return toasts.push(t.restockFailed(ing(i.name), error.message), 'err');
     }
-    toasts.restockCountdown(i.name, RESTOCK_SECONDS);
+    toasts.restockCountdown(ing(i.name), RESTOCK_SECONDS);
     setTimeout(async () => {
       const r = await supabase.rpc('admin_restock', { p_ingredient_id: i.id });
       setBusy((b) => ({ ...b, [i.id]: false }));
-      if (r.error) toasts.push(`Falló el restock de ${i.name}: ${r.error.message}`, 'err');
+      if (r.error) toasts.push(t.restockFailed2(ing(i.name), r.error.message), 'err');
     }, RESTOCK_SECONDS * 1000);
   }
 
   async function setExpiry(i: AdminIngredient, date: string) {
     if (!date) return;
     const { error } = await supabase.rpc('admin_set_expiry', { p_ingredient_id: i.id, p_expires_on: date });
-    if (error) toasts.push(`No se pudo cambiar el vencimiento: ${error.message}`, 'err');
-    else toasts.push(`${i.name} ahora vence el ${date.split('-').reverse().join('/')}`, 'ok');
+    if (error) toasts.push(t.expiryFailed(error.message), 'err');
+    else toasts.push(t.expiryChanged(ing(i.name), date.split('-').reverse().join('/')), 'ok');
   }
 
   return (
     <div className="ing">
       {items.map((i) => {
         const tag =
-          i.days <= 0 ? 'vence hoy' : i.days === 1 ? 'vence mañana' : i.days <= 2 ? `vence en ${i.days} d` : `${i.days} días`;
+          t.expiryShort(i.days);
         return (
           <div className="ir ir-act" key={i.id}>
-            <span>{i.name}</span>
+            <span>{ing(i.name)}</span>
             <span className="num i2 sm">{num(Number(i.stock))} {i.unit}</span>
             <span className={`tag ${i.days <= 2 ? 'd' : ''}`}>{tag}</span>
             <input
               type="date"
               className="ir-date"
-              aria-label={`Vencimiento de ${i.name}`}
+              aria-label={t.expiryOf(ing(i.name))}
               defaultValue={i.expires_on}
               key={i.expires_on}
               onChange={(e) => setExpiry(i, e.target.value)}
             />
             <button className="ir-btn" disabled={!!busy[i.id]} onClick={() => restock(i)}>
-              {busy[i.id] ? 'Restockeando…' : 'Restockear'}
+              {busy[i.id] ? t.restockingBtn : t.restock}
             </button>
           </div>
         );
@@ -327,10 +332,10 @@ function Ingredients({ items }: { items: AdminIngredient[] }) {
 }
 
 const POLICY_ROWS = [
-  ['down_cold', 'Baja máx. si no sale', '−'],
-  ['up_cold', 'Suba máx. si no sale', '+'],
-  ['down_star', 'Baja máx. si es estrella', '−'],
-  ['up_star', 'Suba máx. si es estrella', '+'],
+  ['down_cold', 'pDownCold', '−'],
+  ['up_cold', 'pUpCold', '+'],
+  ['down_star', 'pDownStar', '−'],
+  ['up_star', 'pUpStar', '+'],
 ] as const;
 
 type PolicyValues = NonNullable<ReturnType<typeof useAdminSnapshot>['snapshot']>['policy'];
@@ -339,6 +344,7 @@ const POLICY_MAX: Record<keyof PolicyValues, number> = { down_cold: 60, down_sta
 /** Pricing policy as sliders. Each change calls admin_set_policy; the DB trigger reprices and every screen updates. */
 function Policy({ policy }: { policy: PolicyValues }) {
   const toasts = useToasts();
+  const { t } = useI18n();
   const [draft, setDraft] = useState<PolicyValues | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const shown = draft ?? policy;
@@ -351,7 +357,7 @@ function Policy({ policy }: { policy: PolicyValues }) {
       const { error } = await supabase.rpc('admin_set_policy', {
         p_down_cold: next.down_cold, p_down_star: next.down_star, p_up_cold: next.up_cold, p_up_star: next.up_star,
       });
-      if (error) toasts.push(`No se pudo cambiar la política: ${error.message}`, 'err');
+      if (error) toasts.push(t.policyFailed(error.message), 'err');
       // let the broadcast take over once it arrives
       setTimeout(() => setDraft(null), 1500);
     }, 200);
@@ -359,10 +365,10 @@ function Policy({ policy }: { policy: PolicyValues }) {
 
   return (
     <div className="pol">
-      <h3>Política de precios</h3>
+      <h3>{t.policy}</h3>
       {POLICY_ROWS.map(([k, label, sign]) => (
         <label className="pr-row pr-slider" key={k}>
-          <span>{label}</span>
+          <span>{t[label]}</span>
           <span className={`num pv ${sign === '−' ? 'd' : 'u'}`}>{sign}{Number(shown[k])}%</span>
           <input
             type="range"
@@ -372,11 +378,11 @@ function Policy({ policy }: { policy: PolicyValues }) {
             value={Number(shown[k])}
             onChange={(e) => change(k, Number(e.target.value))}
             className={sign === '−' ? 'd' : 'u'}
-            aria-label={label}
+            aria-label={t[label]}
           />
         </label>
       ))}
-      <p className="mu xs hint">Cada cambio recalcula todos los precios al instante</p>
+      <p className="mu xs hint">{t.policyHint}</p>
     </div>
   );
 }

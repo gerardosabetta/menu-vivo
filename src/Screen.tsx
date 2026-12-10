@@ -11,6 +11,7 @@ import { useToasts } from './components/Toasts';
 import { LiveFeed } from './components/LiveFeed';
 import { IngredientsPanel } from './components/IngredientsPanel';
 import { PriceCandles } from './components/PriceCandles';
+import { LangSwitch, useI18n } from './lib/i18n';
 
 const PHONE_URL = window.location.origin + '/';
 
@@ -41,7 +42,8 @@ const pop = {
 
 export default function Screen() {
   const toasts = useToasts();
-  const { snapshot, error, live } = useMenu((n) => toasts.restockCountdown(n.name, n.seconds));
+  const { t, ing } = useI18n();
+  const { snapshot, error, live } = useMenu((n) => toasts.restockCountdown(ing(n.name), n.seconds));
   const [qr, setQr] = useState<string>('');
   const [selected, setSelected] = useState<string | null>(null);
   const dishes = snapshot?.dishes ?? [];
@@ -50,8 +52,8 @@ export default function Screen() {
     QRCode.toDataURL(PHONE_URL, { margin: 1, width: 360 }).then(setQr);
   }, []);
 
-  if (error) return <p className="status error">Error: {error}</p>;
-  if (!snapshot) return <p className="status">Cargando…</p>;
+  if (error) return <p className="status error">{t.error(error)}</p>;
+  if (!snapshot) return <p className="status">{t.loading}</p>;
 
   const offer = offerOfTheDay(dishes);
   const selId = selected ?? offer?.id ?? dishes[0]?.id ?? null;
@@ -61,16 +63,19 @@ export default function Screen() {
     <main className="screen">
       <header className="screen-head">
         <div>
-          <h1>Menú Vivo</h1>
+          <h1>{t.brand}</h1>
           <p className="sub">
-            Los platos populares casi no se mueven; los que no se venden bajan fuerte.{' '}
-            <span className={`live ${live ? 'on' : ''}`}>{live ? 'En vivo' : 'Conectando'}</span>
+            {t.screenSub}{' '}
+            <span className={`live ${live ? 'on' : ''}`}>{live ? t.live : t.connecting}</span>
           </p>
         </div>
+        <div className="head-right">
+        <LangSwitch />
         <div className="qr">
           {qr && <img src={qr} alt={`QR a ${PHONE_URL}`} />}
-          <span>Escaneá y pedí</span>
+          <span>{t.scanToOrder}</span>
           <code>{PHONE_URL.replace(/^https?:\/\//, '').replace(/\/$/, '')}</code>
+        </div>
         </div>
       </header>
 
@@ -79,10 +84,10 @@ export default function Screen() {
         <ol className="ranking">
           <li className="rank-row rank-head" aria-hidden>
             <span>#</span>
-            <span>Plato</span>
-            <span className="num">Vendidos</span>
-            <span className="num">Precio</span>
-            <span className="num">Ajuste</span>
+            <span>{t.colDish}</span>
+            <span className="num">{t.colSold}</span>
+            <span className="num">{t.colPrice}</span>
+            <span className="num">{t.colAdj}</span>
             <span className="band-head">
               <span>−45%</span>
               <span>0</span>
@@ -96,8 +101,8 @@ export default function Screen() {
               <span className="name">
                 {d.name}
                 <AnimatePresence initial={false}>
-                  {offer?.id === d.id && <motion.span key="offer" className="badge offer-badge" {...pop}>Oferta</motion.span>}
-                  {d.available === false && <motion.span key="out" className="badge soldout-badge" {...pop}>Sin stock</motion.span>}
+                  {offer?.id === d.id && <motion.span key="offer" className="badge offer-badge" {...pop}>{t.offer}</motion.span>}
+                  {d.available === false && <motion.span key="out" className="badge soldout-badge" {...pop}>{t.soldOut}</motion.span>}
                 </AnimatePresence>
               </span>
               <span className="num"><Tween value={d.sales_today} format={(v) => String(Math.round(v))} /></span>

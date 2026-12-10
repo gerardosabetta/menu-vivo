@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { T } from '../lib/motion';
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useI18n } from '../lib/i18n';
 
 export type ToastKind = 'ok' | 'err' | 'info' | 'restock';
 type Toast = { id: number; text: string; kind: ToastKind };
@@ -19,6 +20,7 @@ const MAX = 6;
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const { t } = useI18n();
   const seq = useRef(0);
   const timers = useRef(new Map<number, ReturnType<typeof setTimeout>>());
 
@@ -57,12 +59,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const restockCountdown = useCallback(
     (name: string, seconds: number) => {
       // One number at a time: "Restockeando Pan en 4" → 3 → 2 → 1
-      const label = (n: number) => `Restockeando ${name} en ${n}`;
+      const label = (n: number) => t.restocking(name, n);
       const id = push(label(seconds), 'restock', 0);
       for (let n = seconds - 1; n >= 1; n--) setTimeout(() => update(id, label(n)), (seconds - n) * 1000);
-      setTimeout(() => update(id, `${name} restockeado`, 'ok', 2500), seconds * 1000);
+      setTimeout(() => update(id, t.restocked(name), 'ok', 2500), seconds * 1000);
     },
-    [push, update],
+    [push, update, t],
   );
 
   const api = useMemo(() => ({ push, update, dismiss, restockCountdown }), [push, update, dismiss, restockCountdown]);

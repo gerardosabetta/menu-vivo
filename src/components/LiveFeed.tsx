@@ -3,14 +3,13 @@ import { AnimatePresence, motion } from 'motion/react';
 import { T } from '../lib/motion';
 import type { PublicOrder } from '../lib/types';
 import { money, pct } from '../lib/format';
+import { useI18n } from '../lib/i18n';
 
-const ago = (iso: string, now: number) => {
-  const s = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000));
-  return s < 60 ? `hace ${s} s` : `hace ${Math.round(s / 60)} min`;
-};
+const secondsAgo = (iso: string, now: number) => Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000));
 
 /** "Pedidos en vivo" for the projector: newest first, new rows slide in. */
 export function LiveFeed({ orders }: { orders: PublicOrder[] }) {
+  const { t } = useI18n();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
@@ -20,9 +19,9 @@ export function LiveFeed({ orders }: { orders: PublicOrder[] }) {
   return (
     <section className="feed">
       <h3>
-        Pedidos en vivo <span className="feed-dot" />
+        {t.liveOrders} <span className="feed-dot" />
       </h3>
-      {orders.length === 0 && <p className="feed-empty">Todavía no entró ningún pedido</p>}
+      {orders.length === 0 && <p className="feed-empty">{t.noOrders}</p>}
       <ol style={{ position: 'relative' }}>
         <AnimatePresence initial={false} mode="popLayout">
         {orders.map((o) => {
@@ -41,7 +40,7 @@ export function LiveFeed({ orders }: { orders: PublicOrder[] }) {
                 {o.price != null ? money(o.price) : '–'}
                 {Math.abs(d) >= 0.5 && <small className={d < 0 ? 'down' : 'up'}>{pct(d)}</small>}
               </span>
-              <span className="feed-ago">{ago(o.at, now)}</span>
+              <span className="feed-ago">{t.ago(secondsAgo(o.at, now))}</span>
             </motion.li>
           );
         })}

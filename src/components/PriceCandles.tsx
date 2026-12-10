@@ -15,6 +15,7 @@ import {
 import { supabase } from '../lib/supabase';
 import { money } from '../lib/format';
 import type { Dish } from '../lib/types';
+import { useI18n } from '../lib/i18n';
 
 type Row = { t: string; open: number; high: number; low: number; close: number };
 type Tip = { x: number; y: number; time: number; o: number; h: number; l: number; c: number };
@@ -33,6 +34,7 @@ const clock = (sec: number) =>
  * OHLC buckets come from public.price_candles() in Postgres; hover shows a tooltip with the candle's values.
  */
 export function PriceCandles({ dish, tick }: { dish: Dish; tick: string }) {
+  const { t } = useI18n();
   const [period, setPeriod] = useState<(typeof PERIODS)[number]>(15);
   const [last, setLast] = useState<number | null>(null);
   const [tip, setTip] = useState<Tip | null>(null);
@@ -105,9 +107,9 @@ export function PriceCandles({ dish, tick }: { dish: Dish; tick: string }) {
       lineWidth: 1,
       lineStyle: LineStyle.Dashed,
       axisLabelVisible: true,
-      title: 'base',
+      title: t.base,
     });
-  }, [dish.base_price]);
+  }, [dish.base_price, t]);
 
   const load = useCallback(async () => {
     const { data } = await supabase.rpc('price_candles', { p_dish_id: dish.id, p_seconds: period, p_count: COUNT });
@@ -142,10 +144,10 @@ export function PriceCandles({ dish, tick }: { dish: Dish; tick: string }) {
     <section className="candles">
       <header>
         <h3>
-          Precio de {dish.name}
+          {t.priceOf(dish.name)}
           {last !== null && <span className="num candles-last">{money(last)}</span>}
         </h3>
-        <div className="seg" role="group" aria-label="Período de cada vela">
+        <div className="seg" role="group" aria-label={t.periodAria}>
           {PERIODS.map((p) => (
             <button key={p} className={p === period ? 'on' : ''} onClick={() => setPeriod(p)}>
               {p}s
@@ -158,10 +160,10 @@ export function PriceCandles({ dish, tick }: { dish: Dish; tick: string }) {
           <div className="candles-tip" style={{ left: tipLeft, top: Math.max(8, tip.y - 96) }}>
             <span className="candles-tip-time">{clock(tip.time)} · {period}s</span>
             <dl>
-              <dt>Apertura</dt><dd>{money(tip.o)}</dd>
-              <dt>Máximo</dt><dd>{money(tip.h)}</dd>
-              <dt>Mínimo</dt><dd>{money(tip.l)}</dd>
-              <dt>Cierre</dt><dd>{money(tip.c)}</dd>
+              <dt>{t.open}</dt><dd>{money(tip.o)}</dd>
+              <dt>{t.high}</dt><dd>{money(tip.h)}</dd>
+              <dt>{t.low}</dt><dd>{money(tip.l)}</dd>
+              <dt>{t.close}</dt><dd>{money(tip.c)}</dd>
             </dl>
             <span className={`candles-tip-chg ${change > 0 ? 'up' : change < 0 ? 'down' : ''}`}>
               {change > 0 ? '+' : change < 0 ? '−' : ''}{Math.abs(change).toFixed(2)}%
