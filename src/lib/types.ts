@@ -1,0 +1,20 @@
+// Shared shape of the `menu` broadcast — docs/spec/realtime-contract.md
+export type Reason = { kind: 'up' | 'down'; text: string };
+
+export type Dish = {
+  id: string;
+  name: string;
+  base_price: number;
+  price: number;
+  sales_today: number;
+  adj: number;
+  raw: number;
+  popularity: number;
+  band_low: number;
+  band_high: number;
+  reasons: Reason[];
+};
+
+export type Policy = { down_cold: number; down_star: number; up_cold: number; up_star: number };
+
+export type Snapshot = { at: string; policy: Policy; dishes: Dish[] };
