@@ -15,9 +15,11 @@ export async function fetchSnapshot(): Promise<Snapshot> {
   return { at: new Date().toISOString(), policy: policy.data as Policy, dishes: dishes.data as Dish[] };
 }
 
+/** Initial load from tables, then live `snapshot` broadcasts on topic `menu`. */
 export function useMenu() {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [live, setLive] = useState(false);
 
   const refetch = useCallback(() => {
     fetchSnapshot()
@@ -30,7 +32,30 @@ export function useMenu() {
 
   useEffect(() => {
     refetch();
+    const channel = supabase
+      .channel('menu')
+      .on('broadcast', { event: 'snapshot' }, ({ payload }) => {
+        console.info('[menu] snapshot', (payload as Snapshot).at);
+        setSnapshot(payload as Snapshot);
+      })
+      .subscribe((status) => {
+        setLive(status === 'SUBSCRIBED');
+        if (status === 'SUBSCRIBED') refetch(); // covers reconnects
+      });
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, [refetch]);
 
-  return { snapshot, error, refetch };
+  return { snapshot, error, live, refetch };
+}
+
+/** Dish ids of the top 3 by sales (snapshot order is sales_today desc). */
+export const topThree = (dishes: Dish[]) => new Set(dishes.slice(0, 3).map((d) => d.id));
+
+/** Most negative adj, only if it is at least a 3% discount. */
+export function offerOfTheDay(dishes: Dish[]): Dish | null {
+  let best: Dish | null = null;
+  for (const d of dishes) if (d.adj <= -3 && (!best || d.adj < best.adj)) best = d;
+  return best;
 }
