@@ -289,3 +289,24 @@ button { font: inherit; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 .rank-head .num, .rank-head .pos { font: 13px var(--sans); color: var(--mu); }
+
+/* ---------- /screen price candles ---------- */
+.candles { background: var(--card); border: 1px solid var(--ln); border-radius: 14px; padding: 16px 20px; }
+.candles header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; }
+.candles h3 { font-size: 17px; display: flex; align-items: baseline; gap: 12px; min-width: 0; }
+.candles-last { font-size: 15px; color: var(--i2); }
+.seg { display: flex; background: var(--rs); border-radius: 10px; padding: 2px; gap: 2px; flex: none; }
+.seg button {
+  height: 28px; min-width: 44px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent;
+  font: 13px var(--mono); color: var(--i2); cursor: pointer; transition: background-color 150ms var(--ease), color 150ms var(--ease);
+}
+.seg button:hover { color: var(--ink); }
+.seg button.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, .06); }
+.candles-svg { width: 100%; height: auto; display: block; }
+.candles-band { fill: var(--rs); }
+.candles-base { stroke: var(--mu); stroke-width: 1; stroke-dasharray: 4 3; }
+.candles-axis { font: 11px var(--mono); fill: var(--mu); }
+.candle line { stroke-width: 1.5; }
+.candle.up line { stroke: var(--up); } .candle.up rect { fill: var(--up); }
+.candle.down line { stroke: var(--ac); } .candle.down rect { fill: var(--ac); }
+.candle.flat line { stroke: var(--mu); } .candle.flat rect { fill: var(--mu); }
