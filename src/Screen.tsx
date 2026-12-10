@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion, useAnimate } from 'motion/react';
+import { EASE, T, Tween } from './lib/motion';
 import QRCode from 'qrcode';
 import { offerOfTheDay, useMenu } from './lib/useMenu';
-import { useFlip } from './lib/useFlip';
 import { money, pct } from './lib/format';
 import { BandBar } from './components/BandBar';
 import { Cone } from './components/Cone';
@@ -12,27 +13,30 @@ import { IngredientsPanel } from './components/IngredientsPanel';
 
 const PHONE_URL = window.location.origin + '/';
 
-/** Remembers each dish's previous price so the cell can flash on change. */
-function usePriceFlash(prices: Record<string, number>) {
-  const prev = useRef<Record<string, number>>({});
-  const [flash, setFlash] = useState<Record<string, 'up' | 'down'>>({});
-  const key = JSON.stringify(prices);
-
+/** Price that tweens to its new value; the cell flashes once (blue up, brick down) when it changes. */
+function PriceCell({ price, base }: { price: number; base: number }) {
+  const [scope, animateCell] = useAnimate();
+  const prev = useRef(price);
   useEffect(() => {
-    const changed: Record<string, 'up' | 'down'> = {};
-    for (const [id, p] of Object.entries(prices)) {
-      const old = prev.current[id];
-      if (old !== undefined && old !== p) changed[id] = p > old ? 'up' : 'down';
-    }
-    prev.current = prices;
-    if (Object.keys(changed).length === 0) return;
-    setFlash(changed);
-    const t = setTimeout(() => setFlash({}), 1200);
-    return () => clearTimeout(t);
-  }, [key]);
-
-  return flash;
+    if (prev.current === price) return;
+    const tint = price > prev.current ? 'rgba(47, 85, 200, .16)' : 'rgba(194, 65, 12, .16)';
+    prev.current = price;
+    animateCell(scope.current, { backgroundColor: [tint, 'rgba(0, 0, 0, 0)'] }, { duration: 1.2, ease: EASE });
+  }, [price, animateCell, scope]);
+  return (
+    <span ref={scope} className="num price">
+      <s style={{ visibility: price !== base ? 'visible' : 'hidden' }}>{money(base)}</s>
+      <Tween value={price} format={(v) => money(Math.round(v / 50) * 50)} />
+    </span>
+  );
 }
+
+const pop = {
+  initial: { opacity: 0, scale: 0.9 },
+  animate: { opacity: 1, scale: 1 },
+  exit: { opacity: 0, scale: 0.9 },
+  transition: T.move,
+};
 
 export default function Screen() {
   const toasts = useToasts();
@@ -40,8 +44,6 @@ export default function Screen() {
   const [qr, setQr] = useState<string>('');
   const [selected, setSelected] = useState<string | null>(null);
   const dishes = snapshot?.dishes ?? [];
-  const flip = useFlip(dishes.map((d) => d.id).join(','));
-  const flash = usePriceFlash(Object.fromEntries(dishes.map((d) => [d.id, d.price])));
 
   useEffect(() => {
     QRCode.toDataURL(PHONE_URL, { margin: 1, width: 360 }).then(setQr);
@@ -71,7 +73,7 @@ export default function Screen() {
         </div>
       </header>
 
-      <div className="screen-body">
+      <motion.div className="screen-body" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={T.move}>
         <div className="main-col">
         <ol className="ranking">
           <li className="rank-row rank-head" aria-hidden>
@@ -87,22 +89,23 @@ export default function Screen() {
             </span>
           </li>
           {dishes.map((d, i) => (
-            <li key={d.id} ref={flip(d.id)} onClick={() => setSelected(d.id)}
+            <motion.li key={d.id} layout="position" transition={T.move} onClick={() => setSelected(d.id)}
               className={`rank-row ${d.available === false ? 'sold-out' : ''} ${offer?.id === d.id ? 'is-offer' : ''} ${selId === d.id ? 'is-sel' : ''}`}>
               <span className="pos">{i + 1}</span>
               <span className="name">
                 {d.name}
-                {offer?.id === d.id && <span className="badge offer-badge">Oferta</span>}
-              {d.available === false && <span className="badge soldout-badge">Sin stock</span>}
+                <AnimatePresence initial={false}>
+                  {offer?.id === d.id && <motion.span key="offer" className="badge offer-badge" {...pop}>Oferta</motion.span>}
+                  {d.available === false && <motion.span key="out" className="badge soldout-badge" {...pop}>Sin stock</motion.span>}
+                </AnimatePresence>
               </span>
-              <span className="num">{d.sales_today}</span>
-              <span className={`num price ${flash[d.id] ? `flash-${flash[d.id]}` : ''}`}>
-                {d.price !== d.base_price && <s>{money(d.base_price)}</s>}
-                {money(d.price)}
+              <span className="num"><Tween value={d.sales_today} format={(v) => String(Math.round(v))} /></span>
+              <PriceCell price={d.price} base={d.base_price} />
+              <span className={`num adj ${d.adj < 0 ? 'down' : d.adj > 0 ? 'up' : ''}`}>
+                <Tween value={d.adj} format={pct} />
               </span>
-              <span className={`num adj ${d.adj < 0 ? 'down' : d.adj > 0 ? 'up' : ''}`}>{pct(d.adj)}</span>
               <BandBar low={d.band_low} high={d.band_high} raw={d.raw} adj={d.adj} />
-            </li>
+            </motion.li>
           ))}
         </ol>
         <IngredientsPanel items={snapshot.ingredients ?? []} />
@@ -111,9 +114,15 @@ export default function Screen() {
         <aside className="side">
           <LiveFeed orders={snapshot.recent ?? []} />
           <Cone policy={snapshot.policy} dishes={dishes} selected={selId} onSelect={setSelected} />
-          {selIndex >= 0 && <DishDetail dish={dishes[selIndex]} rank={selIndex + 1} />}
+          <AnimatePresence mode="wait" initial={false}>
+            {selIndex >= 0 && (
+              <motion.div key={selId} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={T.move}>
+                <DishDetail dish={dishes[selIndex]} rank={selIndex + 1} />
+              </motion.div>
+            )}
+          </AnimatePresence>
         </aside>
-      </div>
+      </motion.div>
     </main>
   );
 }

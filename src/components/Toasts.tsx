@@ -1,3 +1,5 @@
+import { AnimatePresence, motion } from 'motion/react';
+import { T } from '../lib/motion';
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 
 export type ToastKind = 'ok' | 'err' | 'info' | 'restock';
@@ -69,11 +71,17 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <Ctx.Provider value={api}>
       {children}
       <ol className="toasts" aria-live="polite">
-        {toasts.map((t) => (
-          <li key={t.id} className={`toast ${t.kind}`} onClick={() => dismiss(t.id)}>
-            {t.text}
-          </li>
-        ))}
+        <AnimatePresence initial={false} mode="popLayout">
+          {toasts.map((t) => (
+            <motion.li key={t.id} className={`toast ${t.kind}`} onClick={() => dismiss(t.id)}
+              layout transition={T.move}
+              initial={{ opacity: 0, y: 12, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.98, transition: T.quick }}>
+              {t.text}
+            </motion.li>
+          ))}
+        </AnimatePresence>
       </ol>
     </Ctx.Provider>
   );

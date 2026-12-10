@@ -1,17 +1,17 @@
 // Simulated restaurant: constant customer orders + an admin who restocks what runs out.
 //
-// - Customers: SIM_CUSTOMERS (default 6) guests flagged sim=true (shown as sim-<hash>), ~5 orders/s total through place_order (same path as phones),
+// - Customers: SIM_CUSTOMERS (default 6) guests flagged sim=true (shown as sim-<hash>), ~3 orders/s total through place_order (same path as phones),
 //   only for dishes still available; discounts attract orders.
 // - Admin: signs in with a real account. Every second it checks stock; when an ingredient can no longer
 //   cover a portion, it calls announce_restock (every screen shows "Restockeando X en 4, 3, 2, 1"),
 //   waits the countdown, then admin_restock. Same RPCs as the /admin "Restockear" button.
 //
 // Usage:
-//   node --env-file=.env.local --env-file=.env.sim.local scripts/simulate.mjs [ordersPerSec=5] [countdownSec=4]
+//   node --env-file=.env.local --env-file=.env.sim.local scripts/simulate.mjs [ordersPerSec=3] [countdownSec=4]
 // .env.sim.local (gitignored): SIM_STAFF_EMAIL, SIM_STAFF_PASSWORD — any real (non-guest) account.
 import { createClient } from '@supabase/supabase-js';
 
-const RATE = Number(process.argv[2] ?? 5);
+const RATE = Number(process.argv[2] ?? 3);
 const COUNTDOWN = Number(process.argv[3] ?? 4);
 const { VITE_SUPABASE_URL: url, VITE_SUPABASE_ANON_KEY: key, SIM_STAFF_EMAIL, SIM_STAFF_PASSWORD } = process.env;
 if (!SIM_STAFF_EMAIL || !SIM_STAFF_PASSWORD) throw new Error('SIM_STAFF_EMAIL / SIM_STAFF_PASSWORD missing (.env.sim.local)');
@@ -41,6 +41,9 @@ const BASE = { milanesa: 34, empanadas: 28, choripan: 22, bife_chorizo: 19, lomi
 const dishes = Object.fromEntries(Object.keys(BASE).map((id) => [id, { adj: 0, available: true }]));
 const stats = { ok: 0, out: 0, err: 0, restocks: 0, snapshots: 0 };
 const pending = new Set();
+// Restock to the seed's small amounts (not days of cover), so ingredients run out every minute or so
+const RESTOCK_TO = { pollo: 8, carne_picada: 9, bife: 14, ricota: 4.2, muzzarella: 6,
+  provolone: 2, chorizo: 40, verdura: 9, huevos: 360, pan: 34 };
 
 // An ingredient blocks a dish when stock < that dish's qty → restock once stock < the largest qty using it
 const { data: recipe, error: recipeErr } = await customer.from('dish_ingredients').select('ingredient_id,qty');
@@ -94,7 +97,7 @@ async function adminRound() {
     }
     console.log(`  ⏳ Restockeando ${i.name} en ${COUNTDOWN}…`);
     setTimeout(async () => {
-      const r = await admin.rpc('admin_restock', { p_ingredient_id: i.id });
+      const r = await admin.rpc('admin_restock', { p_ingredient_id: i.id, p_stock: RESTOCK_TO[i.id] ?? null });
       pending.delete(i.id);
       if (r.error) return console.error(`restock ${i.id} failed: ${r.error.message}`);
       stats.restocks++;

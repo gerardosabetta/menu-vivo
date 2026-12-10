@@ -74,10 +74,9 @@ button { font: inherit; }
   width: 100%; height: 48px; margin-top: 12px; padding: 0 16px;
   font-size: 16px; font-weight: 500;
   color: #fff; background: var(--ink); border: 0; border-radius: 10px; cursor: pointer;
-  transition: background-color 150ms var(--ease), transform 100ms var(--ease);
+  transition: background-color 150ms var(--ease);
 }
 .order:hover { background: #2a2a2a; }
-.order:active { transform: scale(.98); }
 .order:disabled { background: var(--rs); color: var(--mu); cursor: not-allowed; transform: none; }
 .order .inflight { min-width: 2ch; font-family: var(--mono); opacity: .7; }
 
@@ -140,7 +139,6 @@ button { font: inherit; }
   background: var(--ink); color: #fff; border-radius: 10px; padding: 12px 16px;
   font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums;
   box-shadow: 0 4px 16px rgba(0, 0, 0, .12);
-  animation: rise 200ms var(--ease);
 }
 .toast::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--mu); }
 .toast.ok::before { background: #4ade80; }
@@ -173,7 +171,7 @@ button { font: inherit; }
   display: grid; grid-template-columns: 32px minmax(0, 1fr) 72px 128px 80px 180px; align-items: center; gap: 16px;
   height: 56px; padding: 0 16px;
   background: var(--card); border: 1px solid var(--ln); border-radius: 12px;
-  font-size: 20px; cursor: pointer; will-change: transform;
+  font-size: 20px; cursor: pointer;
   transition: border-color 150ms var(--ease), opacity 200ms var(--ease);
 }
 .rank-row:hover { border-color: var(--ln2); }
@@ -188,12 +186,10 @@ button { font: inherit; }
 .rank-row > .num:nth-child(3) { color: var(--mu); font-size: 16px; }
 .rank-row .price {
   display: grid; justify-items: end; line-height: 1.1; padding: 2px 6px; border-radius: 6px;
-  font-weight: 500; transition: background-color 600ms var(--ease);
+  font-weight: 500;
 }
 .rank-row .price s { font-size: 12px; color: var(--mu); font-weight: 400; }
 .rank-row .adj { font-size: 18px; }
-.flash-up { background: var(--ups); transition: none; }
-.flash-down { background: var(--acs); transition: none; }
 .band-head { display: flex; justify-content: space-between; font: 12px var(--mono); }
 .soldout-badge { background: var(--rs); color: var(--mu); }
 
@@ -216,9 +212,7 @@ button { font: inherit; }
 .feed-row {
   display: grid; grid-template-columns: 56px minmax(0, 1fr) auto 64px; align-items: center; gap: 12px;
   height: 36px; padding: 0 8px; border-radius: 8px; font-size: 15px;
-  animation: rise 300ms var(--ease);
 }
-.feed-row:first-child { background: var(--rs); }
 .feed-no { color: var(--mu); font-size: 13px; }
 .feed-name { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .feed-who { margin-left: 8px; font-size: 12px; font-weight: 400; color: var(--mu); }
@@ -258,7 +252,7 @@ button { font: inherit; }
 .cone-label { font: 500 14px var(--mono); }
 .cone-label.up { fill: var(--up); }
 .cone-label.down { fill: var(--ac); }
-.cone-dot { cursor: pointer; transition: transform 600ms var(--ease); }
+.cone-dot { cursor: pointer; }
 .cone-dot circle { fill: var(--card); stroke: var(--i2); stroke-width: 1.5; }
 .cone-dot.down circle { fill: var(--ac); stroke: #fff; }
 .cone-dot.up circle { fill: var(--up); stroke: #fff; }

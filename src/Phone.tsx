@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { T, Tween } from './lib/motion';
 import { supabase } from './lib/supabase';
 import { offerOfTheDay, topThree, useMenu } from './lib/useMenu';
 import { money, pct } from './lib/format';
@@ -47,14 +49,18 @@ export default function Phone() {
 
       <section className={`offer ${offer ? '' : 'empty'}`} aria-hidden={!offer}>
         <span className="offer-tag">Oferta del día</span>
-        <div className="offer-body">
+        <AnimatePresence mode="wait" initial={false}>
+        <motion.div key={offer?.id ?? 'none'} className="offer-body"
+          initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={T.move}>
           <strong>{offer?.name ?? '—'}</strong>
           {offer && (
             <span>
-              <s>{money(offer.base_price)}</s> {money(offer.price)} <em className="adj down">{pct(offer.adj)}</em>
+              <s>{money(offer.base_price)}</s> <Tween value={offer.price} format={(v) => money(Math.round(v / 50) * 50)} />{' '}
+              <em className="adj down"><Tween value={offer.adj} format={pct} /></em>
             </span>
           )}
-        </div>
+        </motion.div>
+        </AnimatePresence>
       </section>
 
       <ol className="menu">
@@ -62,7 +68,7 @@ export default function Phone() {
           const soldOut = d.available === false;
           const n = inFlight[d.id] ?? 0;
           return (
-            <li key={d.id} className={`dish ${offer?.id === d.id ? 'is-offer' : ''} ${soldOut ? 'sold-out' : ''}`}>
+            <motion.li key={d.id} layout="position" transition={T.move} className={`dish ${offer?.id === d.id ? 'is-offer' : ''} ${soldOut ? 'sold-out' : ''}`}>
               <div className="dish-row">
                 <span className="rank">{i + 1}</span>
                 <div className="info">
@@ -75,17 +81,18 @@ export default function Phone() {
                   <s className="base" style={{ visibility: d.price !== d.base_price ? 'visible' : 'hidden' }}>
                     {money(d.base_price)}
                   </s>
-                  <strong className="price">{money(d.price)}</strong>
-                  <span className={`adj ${d.adj < 0 ? 'down' : d.adj > 0 ? 'up' : ''}`}>{pct(d.adj)}</span>
+                  <strong className="price"><Tween value={d.price} format={(v) => money(Math.round(v / 50) * 50)} /></strong>
+                  <span className={`adj ${d.adj < 0 ? 'down' : d.adj > 0 ? 'up' : ''}`}><Tween value={d.adj} format={pct} /></span>
                 </div>
               </div>
-              <button className="order" disabled={soldOut} onClick={() => order(d)}>
+              <motion.button className="order" disabled={soldOut} onClick={() => order(d)}
+                whileTap={soldOut ? undefined : { scale: 0.98 }} transition={T.quick}>
                 <span>{soldOut ? 'Sin stock' : `Pedir · ${money(d.price)}`}</span>
                 <span className="inflight" style={{ visibility: n > 0 ? 'visible' : 'hidden' }}>
                   {n > 1 ? `×${n}` : '…'}
                 </span>
-              </button>
-            </li>
+              </motion.button>
+            </motion.li>
           );
         })}
       </ol>
