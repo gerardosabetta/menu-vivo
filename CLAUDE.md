@@ -11,7 +11,7 @@ Source of truth: `docs/PRD.md`. Current state: `docs/STATUS.md`. Read both befor
 - Plain CSS. No UI libraries.
 
 ## Layout
-- `supabase/migrations/` — one migration per phase (`0000_init.sql`, `0001_ordering.sql`, ...). Never edit a migration that is already applied; add a new one.
+- `supabase/migrations/` — one migration per phase, timestamp-named (`20261210000000_init.sql`, ...), applied with `npx supabase db push --remote`. Never edit a migration that is already applied; add a new one.
 - `src/` — Vite + React + TS app. Routes: `/` (phone), `/screen` (projector).
 - `scripts/pricing_oracle.py` — reference implementation of §4 against the seed. Use it to check `reprice_all()`.
 

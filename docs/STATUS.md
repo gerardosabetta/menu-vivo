@@ -29,4 +29,4 @@ Legend: ⬜ not started · 🟡 in progress · ✅ done (deployed + pushed) · �
 ## Log
 Short notes as you go: blockers, cuts, surprises.
 
-- 
+- Phase 0: Vercel CLI tokens only work after 2FA is enabled on the account. Migrations are timestamp-named (`supabase/migrations/20261210000000_init.sql`) and applied with `npx supabase db push --remote`. `reprice_all()` matches the oracle exactly on all 10 dishes. Anon cannot write tables or call `reprice_all` (checked with curl).

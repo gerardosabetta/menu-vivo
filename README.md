@@ -6,7 +6,7 @@ A restaurant menu whose prices adjust themselves from stock, expiry dates and po
 
 Built at Supabase Builder Day, Rosario.
 
-- Live: _TBD (Vercel URL)_
+- Live: https://menu-vivo-kappa.vercel.app
 - Phone menu: `/` · Projector screen: `/screen`
 
 ## Docs
