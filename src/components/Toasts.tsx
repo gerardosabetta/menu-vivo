@@ -10,7 +10,7 @@ type Api = {
   push: (text: string, kind?: ToastKind, ttl?: number) => number;
   update: (id: number, text: string, kind?: ToastKind, ttl?: number) => void;
   dismiss: (id: number) => void;
-  /** "Restockeando Pollo en 4, 3, 2, 1" then "Pollo restockeado". */
+  /** "Restockeando Pollo en 4", ticking down one number per second, then "Pollo restockeado". */
   restockCountdown: (name: string, seconds: number) => void;
 };
 
@@ -56,10 +56,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   const restockCountdown = useCallback(
     (name: string, seconds: number) => {
-      const steps = Array.from({ length: seconds }, (_, i) => seconds - i); // 4,3,2,1
-      const label = (n: number) => `Restockeando ${name} en ${steps.filter((s) => s <= n).join(', ')}`;
+      // One number at a time: "Restockeando Pan en 4" → 3 → 2 → 1
+      const label = (n: number) => `Restockeando ${name} en ${n}`;
       const id = push(label(seconds), 'restock', 0);
-      steps.slice(1).forEach((n, i) => setTimeout(() => update(id, label(n)), (i + 1) * 1000));
+      for (let n = seconds - 1; n >= 1; n--) setTimeout(() => update(id, label(n)), (seconds - n) * 1000);
       setTimeout(() => update(id, `${name} restockeado`, 'ok', 2500), seconds * 1000);
     },
     [push, update],

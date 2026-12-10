@@ -41,15 +41,17 @@ const BASE = { milanesa: 34, empanadas: 28, choripan: 22, bife_chorizo: 19, lomi
 const dishes = Object.fromEntries(Object.keys(BASE).map((id) => [id, { adj: 0, available: true }]));
 const stats = { ok: 0, out: 0, err: 0, restocks: 0, snapshots: 0 };
 const pending = new Set();
-// Restock to the seed's small amounts (not days of cover), so ingredients run out every minute or so
-const RESTOCK_TO = { pollo: 8, carne_picada: 9, bife: 14, ricota: 4.2, muzzarella: 6,
-  provolone: 2, chorizo: 40, verdura: 9, huevos: 360, pan: 34 };
+// Restock = enough for RESTOCK_ORDERS more orders of every dish that uses the ingredient
+const RESTOCK_ORDERS = Number(process.env.SIM_RESTOCK_ORDERS ?? 20);
+const RESTOCK_TO = {};
 
 // An ingredient blocks a dish when stock < that dish's qty → restock once stock < the largest qty using it
 const { data: recipe, error: recipeErr } = await customer.from('dish_ingredients').select('ingredient_id,qty');
 if (recipeErr) throw recipeErr;
 const threshold = {};
 for (const r of recipe) threshold[r.ingredient_id] = Math.max(threshold[r.ingredient_id] ?? 0, Number(r.qty));
+for (const r of recipe) RESTOCK_TO[r.ingredient_id] = +((RESTOCK_TO[r.ingredient_id] ?? 0) + RESTOCK_ORDERS * Number(r.qty)).toFixed(2);
+console.log('restock amounts:', RESTOCK_TO);
 
 function applySnapshot(s) {
   for (const d of s.dishes) if (dishes[d.id]) Object.assign(dishes[d.id], { adj: Number(d.adj), available: d.available !== false });
