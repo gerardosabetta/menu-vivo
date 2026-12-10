@@ -19,7 +19,7 @@ import type { Dish } from '../lib/types';
 type Row = { t: string; open: number; high: number; low: number; close: number };
 type Tip = { x: number; y: number; time: number; o: number; h: number; l: number; c: number };
 
-const PERIODS = [3, 5, 10] as const;
+const PERIODS = [15, 30, 60] as const;
 const COUNT = 40;
 const UP = '#16a34a';
 const DOWN = '#dc2626';
@@ -33,7 +33,7 @@ const clock = (sec: number) =>
  * OHLC buckets come from public.price_candles() in Postgres; hover shows a tooltip with the candle's values.
  */
 export function PriceCandles({ dish, tick }: { dish: Dish; tick: string }) {
-  const [period, setPeriod] = useState<(typeof PERIODS)[number]>(5);
+  const [period, setPeriod] = useState<(typeof PERIODS)[number]>(15);
   const [last, setLast] = useState<number | null>(null);
   const [tip, setTip] = useState<Tip | null>(null);
   const box = useRef<HTMLDivElement>(null);
