@@ -13,7 +13,7 @@ Update this file at the end of every phase. If time runs out, the last row marke
 | # | Phase | Target | Budget ends at | Status | Done at | Pushed | Deployed |
 |---|---|---|---|---|---|---|---|
 | 0 | [Deployed skeleton](phases/phase-0-skeleton.md) | 15 min | min 15 | ✅ | 18:37 | ✅ | ✅ |
-| 1 | [Ordering + live updates](phases/phase-1-ordering-realtime.md) | 25 min | min 40 | ⬜ | | ⬜ | ⬜ |
+| 1 | [Ordering + live updates](phases/phase-1-ordering-realtime.md) | 25 min | min 40 | ✅ | 18:40 | ✅ | ✅ |
 | 2 | [Make the rule visible](phases/phase-2-visible-rule.md) | 20 min | min 60 | ⬜ | | ⬜ | ⬜ |
 | 3 | [Cron + queue debounce](phases/phase-3-cron-queue.md) | 15 min | min 75 | ⬜ | | ⬜ | ⬜ |
 | 4 | [Forecast + history](phases/phase-4-forecast.md) | stretch | min 85 | ⬜ | | ⬜ | ⬜ |
@@ -30,3 +30,4 @@ Legend: ⬜ not started · 🟡 in progress · ✅ done (deployed + pushed) · �
 Short notes as you go: blockers, cuts, surprises.
 
 - Phase 0: Vercel CLI tokens only work after 2FA is enabled on the account. Migrations are timestamp-named (`supabase/migrations/20261210000000_init.sql`) and applied with `npx supabase db push --remote`. `reprice_all()` matches the oracle exactly on all 10 dishes. Anon cannot write tables or call `reprice_all` (checked with curl).
+- Phase 1: race on last provolone → 1 ok, 1 `out_of_stock`, stock 0. Broadcast latency 160–510 ms (`node --env-file=.env.local scripts/realtime-check.mjs tarta 3`). First broadcast after the first connection of the day was missed once (known Realtime partition behavior). Added a global advisory lock (decisions D12).

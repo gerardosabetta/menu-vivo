@@ -3,6 +3,9 @@ import QRCode from 'qrcode';
 import { offerOfTheDay, useMenu } from './lib/useMenu';
 import { useFlip } from './lib/useFlip';
 import { money, pct } from './lib/format';
+import { BandBar } from './components/BandBar';
+import { Cone } from './components/Cone';
+import { DishDetail } from './components/DishDetail';
 
 const PHONE_URL = window.location.origin + '/';
 
@@ -31,6 +34,7 @@ function usePriceFlash(prices: Record<string, number>) {
 export default function Screen() {
   const { snapshot, error, live } = useMenu();
   const [qr, setQr] = useState<string>('');
+  const [selected, setSelected] = useState<string | null>(null);
   const dishes = snapshot?.dishes ?? [];
   const flip = useFlip(dishes.map((d) => d.id).join(','));
   const flash = usePriceFlash(Object.fromEntries(dishes.map((d) => [d.id, d.price])));
@@ -43,6 +47,8 @@ export default function Screen() {
   if (!snapshot) return <p className="status">Cargando…</p>;
 
   const offer = offerOfTheDay(dishes);
+  const selId = selected ?? offer?.id ?? dishes[0]?.id ?? null;
+  const selIndex = dishes.findIndex((d) => d.id === selId);
 
   return (
     <main className="screen">
@@ -50,7 +56,7 @@ export default function Screen() {
         <div>
           <h1>Menú Vivo</h1>
           <p className="sub">
-            Precios que se ajustan solos: stock, vencimientos y popularidad.{' '}
+            Los platos populares casi no se mueven; los que no se venden bajan fuerte.{' '}
             <span className={`live ${live ? 'on' : ''}`}>{live ? '● en vivo' : '○ conectando'}</span>
           </p>
         </div>
@@ -61,29 +67,44 @@ export default function Screen() {
         </div>
       </header>
 
-      <ol className="ranking">
-        <li className="rank-row rank-head" aria-hidden>
-          <span>#</span>
-          <span>Plato</span>
-          <span className="num">Vendidos</span>
-          <span className="num">Base</span>
-          <span className="num">Precio</span>
-          <span className="num">Ajuste</span>
-        </li>
-        {dishes.map((d, i) => (
-          <li key={d.id} ref={flip(d.id)} className={`rank-row ${offer?.id === d.id ? 'is-offer' : ''}`}>
-            <span className="pos">{i + 1}</span>
-            <span className="name">
-              {d.name}
-              {offer?.id === d.id && <span className="badge offer-badge">Oferta del día</span>}
+      <div className="screen-body">
+        <ol className="ranking">
+          <li className="rank-row rank-head" aria-hidden>
+            <span>#</span>
+            <span>Plato</span>
+            <span className="num">Vendidos</span>
+            <span className="num">Precio</span>
+            <span className="num">Ajuste</span>
+            <span className="band-head">
+              <span>−45%</span>
+              <span>0</span>
+              <span>+25%</span>
             </span>
-            <span className="num">{d.sales_today}</span>
-            <span className="num muted">{money(d.base_price)}</span>
-            <span className={`num price ${flash[d.id] ? `flash-${flash[d.id]}` : ''}`}>{money(d.price)}</span>
-            <span className={`num adj ${d.adj < 0 ? 'down' : d.adj > 0 ? 'up' : ''}`}>{pct(d.adj)}</span>
           </li>
-        ))}
-      </ol>
+          {dishes.map((d, i) => (
+            <li key={d.id} ref={flip(d.id)} onClick={() => setSelected(d.id)}
+              className={`rank-row ${offer?.id === d.id ? 'is-offer' : ''} ${selId === d.id ? 'is-sel' : ''}`}>
+              <span className="pos">{i + 1}</span>
+              <span className="name">
+                {d.name}
+                {offer?.id === d.id && <span className="badge offer-badge">Oferta</span>}
+              </span>
+              <span className="num">{d.sales_today}</span>
+              <span className={`num price ${flash[d.id] ? `flash-${flash[d.id]}` : ''}`}>
+                {d.price !== d.base_price && <s>{money(d.base_price)}</s>}
+                {money(d.price)}
+              </span>
+              <span className={`num adj ${d.adj < 0 ? 'down' : d.adj > 0 ? 'up' : ''}`}>{pct(d.adj)}</span>
+              <BandBar low={d.band_low} high={d.band_high} raw={d.raw} adj={d.adj} />
+            </li>
+          ))}
+        </ol>
+
+        <aside className="side">
+          <Cone policy={snapshot.policy} dishes={dishes} selected={selId} onSelect={setSelected} />
+          {selIndex >= 0 && <DishDetail dish={dishes[selIndex]} rank={selIndex + 1} />}
+        </aside>
+      </div>
     </main>
   );
 }
