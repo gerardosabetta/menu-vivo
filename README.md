@@ -42,7 +42,7 @@ Built at Supabase Builder Day, Rosario.
 
 ```bash
 # needs .env.local (VITE_ vars) and .env.sim.local (SUPABASE_SECRET_KEY, never committed)
-node --env-file=.env.local --env-file=.env.sim.local scripts/simulate.mjs 5 2000   # 5 orders/s, restock 2 s after sin stock
+node --env-file=.env.local --env-file=.env.sim.local scripts/simulate.mjs 5 2000   # 5 orders/s, top up all stock every 2 s
 ```
 
 ## Stack

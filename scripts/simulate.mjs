@@ -1,14 +1,15 @@
 // Constant order traffic: ~5 orders/s through the public place_order RPC (same path as phones).
-// When an order fails with out_of_stock, that ingredient is restocked 2 s later.
+// Every 2 s, restock_all() tops every ingredient up to its seed days of cover (one call, one queued reprice),
+// so stock never stays scarce and the seed's pricing story (tarta on offer, milanesa up) holds over time.
 //
 // Usage:
-//   node --env-file=.env.local --env-file=.env.sim.local scripts/simulate.mjs [ordersPerSec=5] [restockDelayMs=2000]
+//   node --env-file=.env.local --env-file=.env.sim.local scripts/simulate.mjs [ordersPerSec=5] [restockEveryMs=2000]
 //
-// .env.sim.local (gitignored) must contain SUPABASE_SECRET_KEY — used ONLY for restock(), never shipped.
+// .env.sim.local (gitignored) must contain SUPABASE_SECRET_KEY — used ONLY for restock_all(), never shipped.
 import { createClient } from '@supabase/supabase-js';
 
 const RATE = Number(process.argv[2] ?? 5);
-const RESTOCK_DELAY_MS = Number(process.argv[3] ?? 2000);
+const RESTOCK_EVERY_MS = Number(process.argv[3] ?? 2000);
 const url = process.env.VITE_SUPABASE_URL;
 if (!process.env.SUPABASE_SECRET_KEY) throw new Error('SUPABASE_SECRET_KEY missing (.env.sim.local)');
 const anon = createClient(url, process.env.VITE_SUPABASE_ANON_KEY);
@@ -22,13 +23,7 @@ const COVER_DAYS = { pollo: 0.85, carne_picada: 1.61, bife: 1.35, ricota: 3.11, 
   provolone: 0.83, chorizo: 1.82, verdura: 4.29, huevos: 3.16, pan: 0.81 };
 
 const adj = Object.fromEntries(Object.keys(BASE).map((id) => [id, 0]));
-const nameToId = new Map();
-const restocking = new Set();
 const stats = { ok: 0, out: 0, err: 0, restocks: 0, snapshots: 0 };
-
-const { data: ings, error } = await anon.from('ingredients').select('id,name');
-if (error) throw error;
-for (const i of ings) nameToId.set(i.name, i.id);
 
 const { data: dishes } = await anon.from('dishes').select('id,adj');
 for (const d of dishes ?? []) adj[d.id] = Number(d.adj);
@@ -39,25 +34,16 @@ anon.channel('menu').on('broadcast', { event: 'snapshot' }, ({ payload }) => {
 }).subscribe();
 
 function pickDish() {
-  const entries = Object.entries(BASE).map(([id, w]) => [id, (w + 3) * Math.exp(-adj[id] / 12)]);
+  const entries = Object.entries(BASE).map(([id, w]) => [id, (w + 3) * Math.exp(-adj[id] / 30)]);
   let r = Math.random() * entries.reduce((s, [, w]) => s + w, 0);
   for (const [id, w] of entries) if ((r -= w) <= 0) return id;
   return entries[0][0];
 }
 
-function scheduleRestock(ingredientName) {
-  const id = nameToId.get(ingredientName);
-  if (!id || restocking.has(id)) return;
-  restocking.add(id);
-  setTimeout(async () => {
-    const { data, error } = await admin.rpc('restock', { p_ingredient_id: id, p_cover_days: COVER_DAYS[id] ?? 2 });
-    restocking.delete(id);
-    if (error) console.error(`restock ${id} failed: ${error.message}`);
-    else {
-      stats.restocks++;
-      console.log(`  ↺ restocked ${ingredientName} → ${data}`);
-    }
-  }, RESTOCK_DELAY_MS);
+async function restockAll() {
+  const { data, error } = await admin.rpc('restock_all', { p_cover: COVER_DAYS });
+  if (error) console.error(`restock_all failed: ${error.message}`);
+  else stats.restocks += data;
 }
 
 async function placeOne() {
@@ -66,8 +52,7 @@ async function placeOne() {
   if (!error) return stats.ok++;
   const m = error.message.match(/^out_of_stock: (.+)$/);
   if (m) {
-    stats.out++;
-    scheduleRestock(m[1]);
+    stats.out++; // restockAll() refills it within RESTOCK_EVERY_MS
   } else {
     stats.err++;
     console.error(`order ${dish} failed: ${error.message}`);
@@ -75,7 +60,8 @@ async function placeOne() {
 }
 
 setInterval(placeOne, 1000 / RATE);
+setInterval(restockAll, RESTOCK_EVERY_MS);
 setInterval(() => {
-  console.log(`${new Date().toLocaleTimeString()}  ok=${stats.ok} sin_stock=${stats.out} err=${stats.err} restocks=${stats.restocks} snapshots=${stats.snapshots}`);
+  console.log(`${new Date().toLocaleTimeString()}  ok=${stats.ok} sin_stock=${stats.out} err=${stats.err} ingredients_restocked=${stats.restocks} snapshots=${stats.snapshots}`);
 }, 5000);
-console.log(`simulating ${RATE} orders/s, restock after ${RESTOCK_DELAY_MS} ms — Ctrl+C to stop`);
+console.log(`simulating ${RATE} orders/s, restock every ${RESTOCK_EVERY_MS} ms — Ctrl+C to stop`);
