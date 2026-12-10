@@ -6,6 +6,7 @@ import { money, pct } from './lib/format';
 import { BandBar } from './components/BandBar';
 import { Cone } from './components/Cone';
 import { DishDetail } from './components/DishDetail';
+import { useToasts } from './components/Toasts';
 
 const PHONE_URL = window.location.origin + '/';
 
@@ -32,7 +33,8 @@ function usePriceFlash(prices: Record<string, number>) {
 }
 
 export default function Screen() {
-  const { snapshot, error, live } = useMenu();
+  const toasts = useToasts();
+  const { snapshot, error, live } = useMenu((n) => toasts.restockCountdown(n.name, n.seconds));
   const [qr, setQr] = useState<string>('');
   const [selected, setSelected] = useState<string | null>(null);
   const dishes = snapshot?.dishes ?? [];
@@ -83,11 +85,12 @@ export default function Screen() {
           </li>
           {dishes.map((d, i) => (
             <li key={d.id} ref={flip(d.id)} onClick={() => setSelected(d.id)}
-              className={`rank-row ${offer?.id === d.id ? 'is-offer' : ''} ${selId === d.id ? 'is-sel' : ''}`}>
+              className={`rank-row ${d.available === false ? 'sold-out' : ''} ${offer?.id === d.id ? 'is-offer' : ''} ${selId === d.id ? 'is-sel' : ''}`}>
               <span className="pos">{i + 1}</span>
               <span className="name">
                 {d.name}
                 {offer?.id === d.id && <span className="badge offer-badge">Oferta</span>}
+              {d.available === false && <span className="badge soldout-badge">Sin stock</span>}
               </span>
               <span className="num">{d.sales_today}</span>
               <span className={`num price ${flash[d.id] ? `flash-${flash[d.id]}` : ''}`}>

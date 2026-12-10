@@ -7,6 +7,8 @@ import type { Dish } from '../lib/types';
 import { useAdminSnapshot, type AdminIngredient, type AdminOrder } from './useAdminSnapshot';
 import './admin.css';
 import { AccountChip } from '../components/Login';
+import { useToasts } from '../components/Toasts';
+import { supabase } from '../lib/supabase';
 
 const ROW_H = 44;
 const toX = (v: number) => ((v - AXIS_MIN) / AXIS_SPAN) * 100;
@@ -265,17 +267,56 @@ function Ranking({
   );
 }
 
+const RESTOCK_SECONDS = 4;
+
+/** Ingredient rows with admin actions: restock (announced countdown) and expiry date. */
 function Ingredients({ items }: { items: AdminIngredient[] }) {
+  const toasts = useToasts();
+  const [busy, setBusy] = useState<Record<string, boolean>>({});
+
+  async function restock(i: AdminIngredient) {
+    setBusy((b) => ({ ...b, [i.id]: true }));
+    const { error } = await supabase.rpc('announce_restock', { p_ingredient_id: i.id, p_seconds: RESTOCK_SECONDS });
+    if (error) {
+      setBusy((b) => ({ ...b, [i.id]: false }));
+      return toasts.push(`No se pudo restockear ${i.name}: ${error.message}`, 'err');
+    }
+    toasts.restockCountdown(i.name, RESTOCK_SECONDS);
+    setTimeout(async () => {
+      const r = await supabase.rpc('admin_restock', { p_ingredient_id: i.id });
+      setBusy((b) => ({ ...b, [i.id]: false }));
+      if (r.error) toasts.push(`Falló el restock de ${i.name}: ${r.error.message}`, 'err');
+    }, RESTOCK_SECONDS * 1000);
+  }
+
+  async function setExpiry(i: AdminIngredient, date: string) {
+    if (!date) return;
+    const { error } = await supabase.rpc('admin_set_expiry', { p_ingredient_id: i.id, p_expires_on: date });
+    if (error) toasts.push(`No se pudo cambiar el vencimiento: ${error.message}`, 'err');
+    else toasts.push(`${i.name} ahora vence el ${date.split('-').reverse().join('/')}`, 'ok');
+  }
+
   return (
     <div className="ing">
       {items.map((i) => {
         const tag =
           i.days <= 0 ? 'vence hoy' : i.days === 1 ? 'vence mañana' : i.days <= 2 ? `vence en ${i.days} d` : `${i.days} días`;
         return (
-          <div className="ir" key={i.id}>
+          <div className="ir ir-act" key={i.id}>
             <span>{i.name}</span>
             <span className="num i2 sm">{num(Number(i.stock))} {i.unit}</span>
             <span className={`tag ${i.days <= 2 ? 'd' : ''}`}>{tag}</span>
+            <input
+              type="date"
+              className="ir-date"
+              aria-label={`Vencimiento de ${i.name}`}
+              defaultValue={i.expires_on}
+              key={i.expires_on}
+              onChange={(e) => setExpiry(i, e.target.value)}
+            />
+            <button className="ir-btn" disabled={!!busy[i.id]} onClick={() => restock(i)}>
+              {busy[i.id] ? 'Restockeando…' : 'Restockear'}
+            </button>
           </div>
         );
       })}

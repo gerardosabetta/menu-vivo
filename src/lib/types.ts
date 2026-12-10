@@ -13,8 +13,13 @@ export type Dish = {
   band_low: number;
   band_high: number;
   reasons: Reason[];
+  /** false when any ingredient has less than one portion left */
+  available?: boolean;
 };
 
 export type Policy = { down_cold: number; down_star: number; up_cold: number; up_star: number };
 
 export type Snapshot = { at: string; policy: Policy; dishes: Dish[] };
+
+/** Broadcast on topic `menu`, event `restock`, by announce_restock(). */
+export type RestockNotice = { ingredient_id: string; name: string; seconds: number };

@@ -4,12 +4,15 @@ import './index.css';
 import Phone from './Phone.tsx';
 import Screen from './Screen.tsx';
 import AdminGate from './admin/AdminGate.tsx';
+import { ToastProvider } from './components/Toasts.tsx';
 
 const path = window.location.pathname.replace(/\/+$/, '');
 const Page = path === '/screen' ? Screen : path === '/admin' ? AdminGate : Phone;
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <Page />
+    <ToastProvider>
+      <Page />
+    </ToastProvider>
   </StrictMode>,
 );

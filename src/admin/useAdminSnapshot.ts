@@ -19,6 +19,7 @@ export type AdminIngredient = {
   unit: 'kg' | 'u';
   stock: number;
   days: number;
+  expires_on: string;
 };
 
 /** Admin snapshot from public.menu_snapshot(): sent on the private `admin` channel (migration 20261210020000_auth.sql). */
