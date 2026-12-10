@@ -108,10 +108,24 @@ async function adminRound() {
   }
 }
 
-setInterval(placeOne, 1000 / RATE);
+// Rate comes from sim_config (the /admin slider); the CLI arg is only the fallback. 0 = paused.
+let rate = RATE;
+async function loadRate() {
+  const { data, error } = await admin.from('sim_config').select('orders_per_sec').eq('id', 1).single();
+  if (error || !data) return;
+  const r = Number(data.orders_per_sec);
+  if (r !== rate) console.log(`  ⚙ ritmo → ${r === 0 ? 'en pausa' : `${r} pedidos/s`}`);
+  rate = r;
+}
+await loadRate();
+setInterval(loadRate, 2000);
+(function tick() {
+  if (rate > 0) placeOne();
+  setTimeout(tick, rate > 0 ? 1000 / rate : 500);
+})();
 setInterval(adminRound, 1000);
 setInterval(() => {
   const off = Object.entries(dishes).filter(([, d]) => !d.available).map(([id]) => id);
   console.log(`${new Date().toLocaleTimeString()}  ok=${stats.ok} sin_stock=${stats.out} err=${stats.err} restocks=${stats.restocks} snapshots=${stats.snapshots}  agotados=[${off.join(',')}]`);
 }, 5000);
-console.log(`simulating ${RATE} orders/s; admin restocks with a ${COUNTDOWN}s countdown — Ctrl+C to stop`);
+console.log(`simulating ${rate} orders/s (from /admin); admin restocks with a ${COUNTDOWN}s countdown — Ctrl+C to stop`);

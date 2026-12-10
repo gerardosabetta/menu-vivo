@@ -8,6 +8,7 @@ import { useAdminSnapshot, type AdminIngredient, type AdminOrder } from './useAd
 import './admin.css';
 import { AccountChip } from '../components/Login';
 import { useToasts } from '../components/Toasts';
+import { DemoControls } from './DemoControls';
 import { supabase } from '../lib/supabase';
 
 const ROW_H = 44;
@@ -113,6 +114,7 @@ export default function Admin() {
                 </div>
                 <Ingredients items={snapshot.ingredients} />
                 <Policy policy={snapshot.policy} />
+                <DemoControls />
               </section>
             </div>
           </>

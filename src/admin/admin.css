@@ -149,3 +149,17 @@
   border: 0; border-radius: 8px; background: var(--ink); color: #fff; cursor: pointer;
 }
 .adm .ir-btn:disabled { background: var(--up); cursor: progress; }
+
+/* Demo controls: simulator rate + reset */
+.adm .demo { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--ln); display: grid; gap: 12px; font-size: 14px; }
+.adm .demo h3 { font-size: 14px; }
+.adm .demo-rate { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; align-items: center; }
+.adm .demo-rate input { grid-column: 1 / -1; width: 100%; accent-color: var(--ink); height: 20px; }
+.adm .demo-reset {
+  font: inherit; font-size: 14px; font-weight: 500; height: 36px; padding: 0 12px;
+  border: 1px solid var(--ln2); border-radius: 10px; background: var(--card); color: var(--ink); cursor: pointer;
+  transition: background-color .15s var(--ease), color .15s var(--ease), border-color .15s var(--ease);
+}
+.adm .demo-reset:hover { background: var(--rs); }
+.adm .demo-reset.confirm { background: var(--ac); border-color: var(--ac); color: #fff; }
+.adm .demo-reset:disabled { cursor: progress; opacity: .6; }
