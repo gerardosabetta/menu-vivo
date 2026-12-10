@@ -4,15 +4,15 @@ Update this file at the end of every phase. If time runs out, the last row marke
 
 - **Clock start (minute 0):** `18:27`
 - **Hard deadline (minute 90):** `19:57` — submit URL + repo by minute 85 at the latest.
-- **Live URL:** _TBD_
+- **Live URL:** https://menu-vivo-kappa.vercel.app
 - **Repo:** https://github.com/gerardosabetta/menu-vivo
-- **Supabase project ref:** _TBD_
+- **Supabase project ref:** `upioilaibrfmewixdmcz` (sa-east-1)
 
 ## Phases
 
 | # | Phase | Target | Budget ends at | Status | Done at | Pushed | Deployed |
 |---|---|---|---|---|---|---|---|
-| 0 | [Deployed skeleton](phases/phase-0-skeleton.md) | 15 min | min 15 | ⬜ | | ⬜ | ⬜ |
+| 0 | [Deployed skeleton](phases/phase-0-skeleton.md) | 15 min | min 15 | ✅ | 18:37 | ✅ | ✅ |
 | 1 | [Ordering + live updates](phases/phase-1-ordering-realtime.md) | 25 min | min 40 | ⬜ | | ⬜ | ⬜ |
 | 2 | [Make the rule visible](phases/phase-2-visible-rule.md) | 20 min | min 60 | ⬜ | | ⬜ | ⬜ |
 | 3 | [Cron + queue debounce](phases/phase-3-cron-queue.md) | 15 min | min 75 | ⬜ | | ⬜ | ⬜ |
