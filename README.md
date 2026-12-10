@@ -38,6 +38,13 @@ Built at Supabase Builder Day, Rosario.
 | [Submission](docs/runbook/submission.md) | Pre-minute-90 checklist |
 | [Demo script](docs/demo-script.md) | The 90-second demo, with fallback lines |
 
+## Simulate traffic
+
+```bash
+# needs .env.local (VITE_ vars) and .env.sim.local (SUPABASE_SECRET_KEY, never committed)
+node --env-file=.env.local --env-file=.env.sim.local scripts/simulate.mjs 5 2000   # 5 orders/s, restock 2 s after sin stock
+```
+
 ## Stack
 
 Supabase (Postgres, RPC, Realtime Broadcast, pg_cron, pgmq) · Vite + React + TypeScript · Vercel.

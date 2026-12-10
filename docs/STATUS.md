@@ -14,8 +14,8 @@ Update this file at the end of every phase. If time runs out, the last row marke
 |---|---|---|---|---|---|---|---|
 | 0 | [Deployed skeleton](phases/phase-0-skeleton.md) | 15 min | min 15 | ✅ | 18:37 | ✅ | ✅ |
 | 1 | [Ordering + live updates](phases/phase-1-ordering-realtime.md) | 25 min | min 40 | ✅ | 18:40 | ✅ | ✅ |
-| 2 | [Make the rule visible](phases/phase-2-visible-rule.md) | 20 min | min 60 | ⬜ | | ⬜ | ⬜ |
-| 3 | [Cron + queue debounce](phases/phase-3-cron-queue.md) | 15 min | min 75 | ⬜ | | ⬜ | ⬜ |
+| 2 | [Make the rule visible](phases/phase-2-visible-rule.md) | 20 min | min 60 | ✅ | 18:42 | ✅ | ✅ |
+| 3 | [Cron + queue debounce](phases/phase-3-cron-queue.md) | 15 min | min 75 | ✅ | 18:45 | ✅ | ✅ |
 | 4 | [Forecast + history](phases/phase-4-forecast.md) | stretch | min 85 | ⬜ | | ⬜ | ⬜ |
 | — | [Submit](runbook/submission.md) | 5 min | min 90 | ⬜ | | | |
 
@@ -31,3 +31,6 @@ Short notes as you go: blockers, cuts, surprises.
 
 - Phase 0: Vercel CLI tokens only work after 2FA is enabled on the account. Migrations are timestamp-named (`supabase/migrations/20261210000000_init.sql`) and applied with `npx supabase db push --remote`. `reprice_all()` matches the oracle exactly on all 10 dishes. Anon cannot write tables or call `reprice_all` (checked with curl).
 - Phase 1: race on last provolone → 1 ok, 1 `out_of_stock`, stock 0. Broadcast latency 160–510 ms (`node --env-file=.env.local scripts/realtime-check.mjs tarta 3`). First broadcast after the first connection of the day was missed once (known Realtime partition behavior). Added a global advisory lock (decisions D12).
+- Phase 2: `update price_policy set up_star = 30` → one snapshot, milanesa 15850 → 16550 (+14.1%); back to 20 → 15850.
+- Simulator (user request): `scripts/simulate.mjs`, ~5 orders/s via `place_order`, restock 2 s after an `out_of_stock` through service-role-only `restock()` (migration `…0300_restock.sql`). Secret key lives in `.env.sim.local` (gitignored). CLI needs `projects api-keys --reveal` to get the real secret key.
+- Phase 3: burst of 20 orders → 2 snapshots; queue drained to 0; cron `reprice-tick` (1 min) and `reprice-drain` (2 s) succeeding.
