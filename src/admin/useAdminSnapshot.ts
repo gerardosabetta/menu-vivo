@@ -9,6 +9,8 @@ export type AdminOrder = {
   price: number | null;
   base_price: number | null;
   at: string;
+  /** 'invitado', the account's email name, or null for orders placed before login existed */
+  who: string | null;
 };
 
 export type AdminIngredient = {
@@ -19,13 +21,13 @@ export type AdminIngredient = {
   days: number;
 };
 
-/** The `menu` snapshot as built by public.menu_snapshot() (migration 20261210010000_admin.sql). */
+/** Admin snapshot from public.menu_snapshot(): sent on the private `admin` channel (migration 20261210020000_auth.sql). */
 export type AdminSnapshot = Snapshot & {
   ingredients: AdminIngredient[];
   orders: { count: number; revenue: number; revenue_base: number; recent: AdminOrder[] };
 };
 
-/** Initial load via rpc('menu_snapshot'), then every `snapshot` broadcast on topic `menu`. */
+/** Initial load via rpc('admin_snapshot') (real accounts only), then `snapshot` broadcasts on the private `admin` channel. */
 export function useAdminSnapshot() {
   const [snapshot, setSnapshot] = useState<AdminSnapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -41,7 +43,7 @@ export function useAdminSnapshot() {
 
   const refetch = useCallback(() => {
     supabase
-      .rpc('menu_snapshot')
+      .rpc('admin_snapshot')
       .then(({ data, error: e }) => {
         if (e) setError(e.message);
         else {
@@ -54,12 +56,15 @@ export function useAdminSnapshot() {
   useEffect(() => {
     refetch();
     const channel = supabase
-      .channel('menu')
-      .on('broadcast', { event: 'snapshot' }, ({ payload }) => accept(payload as AdminSnapshot))
-      .subscribe((status) => {
+      .channel('admin', { config: { private: true } })
+      .on('broadcast', { event: 'snapshot' }, ({ payload }) => accept(payload as AdminSnapshot));
+    // Private channel: Realtime checks the user's JWT against the realtime.messages policy, so set it first
+    supabase.realtime.setAuth().then(() =>
+      channel.subscribe((status) => {
         setLive(status === 'SUBSCRIBED');
         if (status === 'SUBSCRIBED') refetch();
-      });
+      }),
+    );
     return () => {
       supabase.removeChannel(channel);
     };

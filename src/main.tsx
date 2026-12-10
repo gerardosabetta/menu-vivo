@@ -3,10 +3,10 @@ import { createRoot } from 'react-dom/client';
 import './index.css';
 import Phone from './Phone.tsx';
 import Screen from './Screen.tsx';
-import Admin from './admin/Admin.tsx';
+import AdminGate from './admin/AdminGate.tsx';
 
 const path = window.location.pathname.replace(/\/+$/, '');
-const Page = path === '/screen' ? Screen : path === '/admin' ? Admin : Phone;
+const Page = path === '/screen' ? Screen : path === '/admin' ? AdminGate : Phone;
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -15,6 +15,10 @@ if (!process.env.SUPABASE_SECRET_KEY) throw new Error('SUPABASE_SECRET_KEY missi
 const anon = createClient(url, process.env.VITE_SUPABASE_ANON_KEY);
 const admin = createClient(url, process.env.SUPABASE_SECRET_KEY, { auth: { persistSession: false } });
 
+// Ordering requires a login: sign in as a guest, like a phone that taps "Entrar como invitado"
+const { error: authError } = await anon.auth.signInAnonymously();
+if (authError) throw authError;
+
 // Demand shape: seed sales as base weight; discounts attract orders, increases repel them.
 const BASE = { milanesa: 34, empanadas: 28, choripan: 22, bife_chorizo: 19, lomito: 14,
   provoleta: 12, ravioles: 9, flan: 7, cesar: 6, tarta: 4 };

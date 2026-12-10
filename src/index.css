@@ -173,3 +173,21 @@ h1, h2, p { margin: 0; }
   .rank-row { grid-template-columns: 28px minmax(0, 1fr) 92px 64px; font-size: 15px; }
   .rank-row > :nth-child(3), .rank-row > :nth-child(6) { display: none; }
 }
+
+/* ---------- Login ---------- */
+.login { max-width: 420px; margin: 0 auto; padding: 48px 16px; display: grid; gap: 12px; }
+.login h1 { font-size: 32px; letter-spacing: -0.02em; }
+.login-or { text-align: center; color: var(--muted); font-size: 14px; margin: 8px 0 0; }
+.login-form { display: grid; gap: 10px; }
+.login-form input {
+  font: inherit; font-size: 17px; padding: 14px; min-height: 52px;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink);
+}
+.login-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.login-actions .order { margin-top: 0; }
+.order.secondary { background: var(--card); color: var(--ink); border: 1px solid var(--ink); }
+.login-guest { background: var(--accent); margin-top: 8px; }
+.login-note { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; font-size: 14px; }
+.link { font: inherit; font-size: 13px; font-weight: 600; background: none; border: 0; padding: 0 0 0 8px; color: var(--up); cursor: pointer; text-decoration: underline; }
+.account-chip { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 60%; }
+.phone-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }

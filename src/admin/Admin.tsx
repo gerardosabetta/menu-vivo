@@ -6,6 +6,7 @@ import { offerOfTheDay } from '../lib/useMenu';
 import type { Dish } from '../lib/types';
 import { useAdminSnapshot, type AdminIngredient, type AdminOrder } from './useAdminSnapshot';
 import './admin.css';
+import { AccountChip } from '../components/Login';
 
 const ROW_H = 44;
 const toX = (v: number) => ((v - AXIS_MIN) / AXIS_SPAN) * 100;
@@ -47,6 +48,7 @@ export default function Admin() {
             <a href="/">Cliente</a>
             <a href="/screen">Pantalla</a>
           </nav>
+          <AccountChip />
           <div className="live">
             <span className={`dot ${live ? '' : 'off'}`} />
             <span className="t">
@@ -191,7 +193,7 @@ function Feed({ orders, now }: { orders: AdminOrder[]; now: number }) {
           <div className="tk" key={o.id}>
             <span className="no mono">#{String(o.id).padStart(4, '0')}</span>
             <span className="nm">{o.name}</span>
-            <span className="who">{ago(o.at, now)}</span>
+            <span className="who">{o.who ? `${o.who} · ` : ''}{ago(o.at, now)}</span>
             <span className="pr num">
               {o.price != null ? money(o.price) : '–'}
               <small className={tone(d)}>{Math.abs(d) >= 0.5 ? pct(d) : 'precio de carta'}</small>

@@ -5,6 +5,10 @@ import { createClient } from '@supabase/supabase-js';
 const [dish = 'tarta', n = '1'] = process.argv.slice(2);
 const supabase = createClient(process.env.VITE_SUPABASE_URL, process.env.VITE_SUPABASE_ANON_KEY);
 
+// Ordering requires a login: sign in as a guest, like a phone that taps "Entrar como invitado"
+const { error: authError } = await supabase.auth.signInAnonymously();
+if (authError) throw authError;
+
 let t0 = 0;
 let count = 0;
 const channel = supabase.channel('menu').on('broadcast', { event: 'snapshot' }, ({ payload }) => {
