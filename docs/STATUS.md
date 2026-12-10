@@ -1,0 +1,32 @@
+# Status
+
+Update this file at the end of every phase. If time runs out, the last row marked ✅ is the product.
+
+- **Clock start (minute 0):** `18:27`
+- **Hard deadline (minute 90):** `19:57` — submit URL + repo by minute 85 at the latest.
+- **Live URL:** _TBD_
+- **Repo:** https://github.com/gerardosabetta/menu-vivo
+- **Supabase project ref:** _TBD_
+
+## Phases
+
+| # | Phase | Target | Budget ends at | Status | Done at | Pushed | Deployed |
+|---|---|---|---|---|---|---|---|
+| 0 | [Deployed skeleton](phases/phase-0-skeleton.md) | 15 min | min 15 | ⬜ | | ⬜ | ⬜ |
+| 1 | [Ordering + live updates](phases/phase-1-ordering-realtime.md) | 25 min | min 40 | ⬜ | | ⬜ | ⬜ |
+| 2 | [Make the rule visible](phases/phase-2-visible-rule.md) | 20 min | min 60 | ⬜ | | ⬜ | ⬜ |
+| 3 | [Cron + queue debounce](phases/phase-3-cron-queue.md) | 15 min | min 75 | ⬜ | | ⬜ | ⬜ |
+| 4 | [Forecast + history](phases/phase-4-forecast.md) | stretch | min 85 | ⬜ | | ⬜ | ⬜ |
+| — | [Submit](runbook/submission.md) | 5 min | min 90 | ⬜ | | | |
+
+Legend: ⬜ not started · 🟡 in progress · ✅ done (deployed + pushed) · ⏭️ skipped
+
+## Cut rules
+- Phase over budget by more than 5 min → cut scope inside the phase (each phase file lists what to cut first), do not start the next phase late.
+- At minute 75, whatever is ✅ is what gets demoed. Only start Phase 3 or 4 if Phase 2 is ✅ by then.
+- Minute 85: stop coding. Submit.
+
+## Log
+Short notes as you go: blockers, cuts, surprises.
+
+- 
