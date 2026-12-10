@@ -1,6 +1,6 @@
 // Simulated restaurant: constant customer orders + an admin who restocks what runs out.
 //
-// - Customer: signs in as a guest, ~5 orders/s through place_order (same path as phones),
+// - Customers: SIM_CUSTOMERS (default 6) guests flagged sim=true (shown as sim-<hash>), ~5 orders/s total through place_order (same path as phones),
 //   only for dishes still available; discounts attract orders.
 // - Admin: signs in with a real account. Every second it checks stock; when an ingredient can no longer
 //   cover a portion, it calls announce_restock (every screen shows "Restockeando X en 4, 3, 2, 1"),
@@ -16,13 +16,20 @@ const COUNTDOWN = Number(process.argv[3] ?? 4);
 const { VITE_SUPABASE_URL: url, VITE_SUPABASE_ANON_KEY: key, SIM_STAFF_EMAIL, SIM_STAFF_PASSWORD } = process.env;
 if (!SIM_STAFF_EMAIL || !SIM_STAFF_PASSWORD) throw new Error('SIM_STAFF_EMAIL / SIM_STAFF_PASSWORD missing (.env.sim.local)');
 
+const CUSTOMERS = Number(process.env.SIM_CUSTOMERS ?? 6);
 const mk = () => createClient(url, key, { auth: { persistSession: false, autoRefreshToken: true } });
-const customer = mk();
+// Several simulated guests; user_metadata.sim = true makes them show as "sim-<hash>" in the feeds
+const customers = [];
+for (let i = 0; i < CUSTOMERS; i++) {
+  const c = mk();
+  const { error } = await c.auth.signInAnonymously({ options: { data: { sim: true } } });
+  if (error) throw error;
+  customers.push(c);
+}
+const customer = customers[0]; // also used for reads and the snapshot subscription
 const admin = mk();
 
 {
-  const { error } = await customer.auth.signInAnonymously();
-  if (error) throw error;
   let r = await admin.auth.signInWithPassword({ email: SIM_STAFF_EMAIL, password: SIM_STAFF_PASSWORD });
   if (r.error) r = await admin.auth.signUp({ email: SIM_STAFF_EMAIL, password: SIM_STAFF_PASSWORD });
   if (r.error) throw r.error;
@@ -63,7 +70,8 @@ function pickDish() {
 async function placeOne() {
   const dish = pickDish();
   if (!dish) return;
-  const { error } = await customer.rpc('place_order', { p_dish_id: dish });
+  const who = customers[Math.floor(Math.random() * customers.length)];
+  const { error } = await who.rpc('place_order', { p_dish_id: dish });
   if (!error) return stats.ok++;
   if (error.message.startsWith('out_of_stock')) stats.out++; // snapshot lags ≤ 2 s behind stock
   else {

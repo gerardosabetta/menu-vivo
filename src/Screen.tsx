@@ -8,6 +8,7 @@ import { Cone } from './components/Cone';
 import { DishDetail } from './components/DishDetail';
 import { useToasts } from './components/Toasts';
 import { LiveFeed } from './components/LiveFeed';
+import { IngredientsPanel } from './components/IngredientsPanel';
 
 const PHONE_URL = window.location.origin + '/';
 
@@ -71,6 +72,7 @@ export default function Screen() {
       </header>
 
       <div className="screen-body">
+        <div className="main-col">
         <ol className="ranking">
           <li className="rank-row rank-head" aria-hidden>
             <span>#</span>
@@ -103,6 +105,8 @@ export default function Screen() {
             </li>
           ))}
         </ol>
+        <IngredientsPanel items={snapshot.ingredients ?? []} />
+        </div>
 
         <aside className="side">
           <LiveFeed orders={snapshot.recent ?? []} />

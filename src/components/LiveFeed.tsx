@@ -27,7 +27,10 @@ export function LiveFeed({ orders }: { orders: PublicOrder[] }) {
           return (
             <li key={o.id} className="feed-row">
               <span className="feed-no">#{o.id}</span>
-              <span className="feed-name">{o.name}</span>
+              <span className="feed-name">
+                {o.name}
+                {o.who && <span className={`feed-who ${o.who.startsWith('sim-') ? 'sim' : o.who.startsWith('anon-') ? 'anon' : 'real'}`}>{o.who}</span>}
+              </span>
               <span className="feed-price">
                 {o.price != null ? money(o.price) : '–'}
                 {Math.abs(d) >= 0.5 && <small className={d < 0 ? 'down' : 'up'}>{pct(d)}</small>}
