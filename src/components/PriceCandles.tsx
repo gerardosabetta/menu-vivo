@@ -1,32 +1,132 @@
-import { useCallback, useEffect, useState } from 'react';
-import { motion } from 'motion/react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  CandlestickSeries,
+  ColorType,
+  CrosshairMode,
+  LineStyle,
+  createChart,
+  type CandlestickData,
+  type IChartApi,
+  type IPriceLine,
+  type ISeriesApi,
+  type Time,
+  type UTCTimestamp,
+} from 'lightweight-charts';
 import { supabase } from '../lib/supabase';
 import { money } from '../lib/format';
-import { T } from '../lib/motion';
 import type { Dish } from '../lib/types';
 
-type Candle = { t: string; open: number; high: number; low: number; close: number };
+type Row = { t: string; open: number; high: number; low: number; close: number };
+type Tip = { x: number; y: number; time: number; o: number; h: number; l: number; c: number };
 
 const PERIODS = [3, 5, 10] as const;
 const COUNT = 40;
-const W = 640;
-const H = 220;
-const M = { l: 64, r: 12, t: 12, b: 28 };
+const UP = '#16a34a';
+const DOWN = '#dc2626';
+const FLAT = '#a3a3a3';
+
+const clock = (sec: number) =>
+  new Date(sec * 1000).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
 
 /**
- * Price candles for the selected dish, built by public.price_candles() in Postgres.
- * Behind the candles: the dish's allowed band (base × (1 + band%)) and its base price (dashed).
+ * Japanese candlesticks for the selected dish (TradingView lightweight-charts).
+ * OHLC buckets come from public.price_candles() in Postgres; hover shows a tooltip with the candle's values.
  */
 export function PriceCandles({ dish, tick }: { dish: Dish; tick: string }) {
   const [period, setPeriod] = useState<(typeof PERIODS)[number]>(5);
-  const [candles, setCandles] = useState<Candle[]>([]);
+  const [last, setLast] = useState<number | null>(null);
+  const [tip, setTip] = useState<Tip | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const chart = useRef<IChartApi | null>(null);
+  const series = useRef<ISeriesApi<'Candlestick'> | null>(null);
+  const baseLine = useRef<IPriceLine | null>(null);
+
+  // Create the chart once; destroy on unmount
+  useEffect(() => {
+    if (!box.current) return;
+    const c = createChart(box.current, {
+      autoSize: true,
+      layout: {
+        background: { type: ColorType.Solid, color: '#ffffff' },
+        textColor: '#737373',
+        fontFamily: "'Geist Mono', ui-monospace, monospace",
+        fontSize: 11,
+      },
+      grid: {
+        vertLines: { color: 'rgba(23, 23, 23, .05)' },
+        horzLines: { color: 'rgba(23, 23, 23, .05)' },
+      },
+      rightPriceScale: { borderColor: 'rgba(23, 23, 23, .08)', scaleMargins: { top: 0.15, bottom: 0.15 } },
+      timeScale: {
+        borderColor: 'rgba(23, 23, 23, .08)',
+        timeVisible: true,
+        secondsVisible: true,
+        rightOffset: 2,
+        tickMarkFormatter: (t: Time) => clock(t as number),
+      },
+      localization: { priceFormatter: (p: number) => money(p), timeFormatter: (t: Time) => clock(t as number) },
+      crosshair: { mode: CrosshairMode.Normal },
+      handleScroll: false,
+      handleScale: false,
+    });
+    const s = c.addSeries(CandlestickSeries, {
+      upColor: UP,
+      downColor: DOWN,
+      wickUpColor: UP,
+      wickDownColor: DOWN,
+      borderVisible: false,
+      priceFormat: { type: 'price', precision: 0, minMove: 50 },
+      priceLineVisible: true,
+      lastValueVisible: true,
+    });
+    c.subscribeCrosshairMove((param) => {
+      const d = param.time !== undefined ? (param.seriesData.get(s) as CandlestickData | undefined) : undefined;
+      if (!d || !param.point) return setTip(null);
+      setTip({ x: param.point.x, y: param.point.y, time: param.time as number, o: d.open, h: d.high, l: d.low, c: d.close });
+    });
+    chart.current = c;
+    series.current = s;
+    return () => {
+      c.remove();
+      chart.current = null;
+      series.current = null;
+      baseLine.current = null;
+    };
+  }, []);
+
+  // Base price as a dashed reference line
+  useEffect(() => {
+    const s = series.current;
+    if (!s) return;
+    if (baseLine.current) s.removePriceLine(baseLine.current);
+    baseLine.current = s.createPriceLine({
+      price: dish.base_price,
+      color: '#737373',
+      lineWidth: 1,
+      lineStyle: LineStyle.Dashed,
+      axisLabelVisible: true,
+      title: 'base',
+    });
+  }, [dish.base_price]);
 
   const load = useCallback(async () => {
     const { data } = await supabase.rpc('price_candles', { p_dish_id: dish.id, p_seconds: period, p_count: COUNT });
-    if (data) setCandles(data as Candle[]);
+    if (!data || !series.current) return;
+    const rows = (data as Row[]).map((r) => ({
+      time: Math.floor(new Date(r.t).getTime() / 1000) as UTCTimestamp,
+      open: r.open,
+      high: r.high,
+      low: r.low,
+      close: r.close,
+      // unchanged candles in grey, like a flat session
+      ...(r.open === r.close ? { color: FLAT, wickColor: FLAT } : {}),
+    }));
+    series.current.setData(rows);
+    chart.current?.timeScale().fitContent();
+    setLast(rows.length ? rows[rows.length - 1].close : null);
   }, [dish.id, period]);
 
-  // Refresh on every snapshot (prices moved) and on each new bucket (time moved)
+  // Refresh on every snapshot (prices moved) and every new bucket (time moved)
   useEffect(() => {
     load();
   }, [load, tick]);
@@ -35,25 +135,15 @@ export function PriceCandles({ dish, tick }: { dish: Dish; tick: string }) {
     return () => clearInterval(id);
   }, [load, period]);
 
-  const bandLow = Math.round(dish.base_price * (1 + dish.band_low / 100));
-  const bandHigh = Math.round(dish.base_price * (1 + dish.band_high / 100));
-  const values = candles.flatMap((c) => [c.high, c.low]).concat(bandLow, bandHigh, dish.base_price);
-  const lo = Math.min(...values);
-  const hi = Math.max(...values);
-  const pad = Math.max(50, (hi - lo) * 0.08);
-  const y = (v: number) => M.t + ((hi + pad - v) / (hi - lo + 2 * pad)) * (H - M.t - M.b);
-  const slot = (W - M.l - M.r) / COUNT;
-  const x = (i: number) => M.l + i * slot + slot / 2;
-  const bodyW = Math.max(3, slot * 0.6);
-  const ticks = [hi, (hi + lo) / 2, lo].map((v) => Math.round(v / 50) * 50);
-  const last = candles[candles.length - 1];
+  const change = tip ? ((tip.c - tip.o) / tip.o) * 100 : 0;
+  const tipLeft = tip && box.current ? Math.min(tip.x + 12, box.current.clientWidth - 172) : 0;
 
   return (
     <section className="candles">
       <header>
         <h3>
           Precio de {dish.name}
-          {last && <span className="num candles-last">{money(last.close)}</span>}
+          {last !== null && <span className="num candles-last">{money(last)}</span>}
         </h3>
         <div className="seg" role="group" aria-label="Período de cada vela">
           {PERIODS.map((p) => (
@@ -63,39 +153,22 @@ export function PriceCandles({ dish, tick }: { dish: Dish; tick: string }) {
           ))}
         </div>
       </header>
-      <svg viewBox={`0 0 ${W} ${H}`} className="candles-svg" role="img"
-        aria-label={`Velas de precio de ${dish.name}, ${period} segundos cada una`}>
-        {/* allowed band and base price */}
-        <motion.rect initial={false} animate={{ y: y(bandHigh), height: Math.max(0, y(bandLow) - y(bandHigh)) }}
-          transition={T.value} x={M.l} width={W - M.l - M.r} className="candles-band" />
-        <motion.line initial={false} animate={{ y1: y(dish.base_price), y2: y(dish.base_price) }} transition={T.value}
-          x1={M.l} x2={W - M.r} className="candles-base" />
-        <motion.text initial={false} animate={{ y: y(dish.base_price) - 4 }} transition={T.value}
-          x={W - M.r} textAnchor="end" className="candles-axis">base</motion.text>
-        {ticks.map((v, i) => (
-          <motion.text key={i} initial={false} animate={{ y: y(v) + 4 }} transition={T.value}
-            x={M.l - 8} textAnchor="end" className="candles-axis">{money(v)}</motion.text>
-        ))}
-
-        {candles.map((c, i) => {
-          const dir = c.close > c.open ? 'up' : c.close < c.open ? 'down' : 'flat';
-          const top = y(Math.max(c.open, c.close));
-          const bottom = y(Math.min(c.open, c.close));
-          return (
-            <motion.g key={c.t} className={`candle ${dir}`} initial={false} animate={{ x: x(i) }} transition={T.move}>
-              <motion.line initial={false} animate={{ y1: y(c.high), y2: y(c.low) }} transition={T.move} x1={0} x2={0} />
-              <motion.rect initial={false} animate={{ y: top, height: Math.max(1.5, bottom - top) }} transition={T.move}
-                x={-bodyW / 2} width={bodyW} rx={1} />
-            </motion.g>
-          );
-        })}
-
-        {candles.length > 0 && [0, Math.floor(COUNT / 2), COUNT - 1].map((i) => candles[i] && (
-          <text key={i} x={x(i)} y={H - 8} textAnchor="middle" className="candles-axis">
-            {new Date(candles[i].t).toLocaleTimeString('es-AR', { minute: '2-digit', second: '2-digit' })}
-          </text>
-        ))}
-      </svg>
+      <div className="candles-box" ref={box} onMouseLeave={() => setTip(null)}>
+        {tip && (
+          <div className="candles-tip" style={{ left: tipLeft, top: Math.max(8, tip.y - 96) }}>
+            <span className="candles-tip-time">{clock(tip.time)} · {period}s</span>
+            <dl>
+              <dt>Apertura</dt><dd>{money(tip.o)}</dd>
+              <dt>Máximo</dt><dd>{money(tip.h)}</dd>
+              <dt>Mínimo</dt><dd>{money(tip.l)}</dd>
+              <dt>Cierre</dt><dd>{money(tip.c)}</dd>
+            </dl>
+            <span className={`candles-tip-chg ${change > 0 ? 'up' : change < 0 ? 'down' : ''}`}>
+              {change > 0 ? '+' : change < 0 ? '−' : ''}{Math.abs(change).toFixed(2)}%
+            </span>
+          </div>
+        )}
+      </div>
     </section>
   );
 }

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { T, Tween } from './lib/motion';
 import { supabase } from './lib/supabase';
@@ -15,6 +15,8 @@ export default function Phone() {
   // Orders in flight per dish. Buttons never block: you can keep tapping while orders resolve.
   const [inFlight, setInFlight] = useState<Record<string, number>>({});
   const { session, loading } = useAuth();
+  // The menu keeps the order the guest first saw; prices and badges update, cards never jump
+  const frozenOrder = useRef<string[] | null>(null);
 
   if (loading) return <p className="status">Cargando…</p>;
   if (!session) return <Login mode="phone" />;
@@ -23,6 +25,13 @@ export default function Phone() {
 
   const top = topThree(snapshot.dishes);
   const offer = offerOfTheDay(snapshot.dishes);
+  const rankOf = new Map(snapshot.dishes.map((d, i) => [d.id, i + 1]));
+  if (!frozenOrder.current) frozenOrder.current = snapshot.dishes.map((d) => d.id);
+  const byId = new Map(snapshot.dishes.map((d) => [d.id, d]));
+  const menu = [
+    ...frozenOrder.current.filter((id) => byId.has(id)).map((id) => byId.get(id)!),
+    ...snapshot.dishes.filter((d) => !frozenOrder.current!.includes(d.id)),
+  ];
 
   const bump = (id: string, by: number) => setInFlight((m) => ({ ...m, [id]: Math.max(0, (m[id] ?? 0) + by) }));
 
@@ -64,16 +73,15 @@ export default function Phone() {
       </section>
 
       <ol className="menu">
-        {snapshot.dishes.map((d, i) => {
+        {menu.map((d) => {
           const soldOut = d.available === false;
           const n = inFlight[d.id] ?? 0;
           return (
-            <motion.li key={d.id} layout="position" transition={T.move} className={`dish ${offer?.id === d.id ? 'is-offer' : ''} ${soldOut ? 'sold-out' : ''}`}>
+            <motion.li key={d.id} className={`dish ${offer?.id === d.id ? 'is-offer' : ''} ${soldOut ? 'sold-out' : ''}`}>
               <div className="dish-row">
-                <span className="rank">{i + 1}</span>
                 <div className="info">
                   <h2>
-                    {d.name} {top.has(d.id) && <span className="badge">Top {i + 1}</span>}
+                    {d.name} {top.has(d.id) && <span className="badge">Top {rankOf.get(d.id)}</span>}
                   </h2>
                   <p className="sold">{d.sales_today} vendidos hoy</p>
                 </div>
