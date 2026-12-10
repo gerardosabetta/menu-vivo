@@ -61,7 +61,7 @@ export default function Screen() {
           <h1>Menú Vivo</h1>
           <p className="sub">
             Los platos populares casi no se mueven; los que no se venden bajan fuerte.{' '}
-            <span className={`live ${live ? 'on' : ''}`}>{live ? '● en vivo' : '○ conectando'}</span>
+            <span className={`live ${live ? 'on' : ''}`}>{live ? 'En vivo' : 'Conectando'}</span>
           </p>
         </div>
         <div className="qr">
