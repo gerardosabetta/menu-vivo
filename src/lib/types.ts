@@ -19,7 +19,10 @@ export type Dish = {
 
 export type Policy = { down_cold: number; down_star: number; up_cold: number; up_star: number };
 
-export type Snapshot = { at: string; policy: Policy; dishes: Dish[] };
+/** One of the latest orders, as in the public snapshot (no names). */
+export type PublicOrder = { id: number; dish_id: string; name: string; price: number | null; base_price: number | null; at: string };
+
+export type Snapshot = { at: string; policy: Policy; dishes: Dish[]; recent?: PublicOrder[] };
 
 /** Broadcast on topic `menu`, event `restock`, by announce_restock(). */
 export type RestockNotice = { ingredient_id: string; name: string; seconds: number };

@@ -7,6 +7,7 @@ import { BandBar } from './components/BandBar';
 import { Cone } from './components/Cone';
 import { DishDetail } from './components/DishDetail';
 import { useToasts } from './components/Toasts';
+import { LiveFeed } from './components/LiveFeed';
 
 const PHONE_URL = window.location.origin + '/';
 
@@ -104,6 +105,7 @@ export default function Screen() {
         </ol>
 
         <aside className="side">
+          <LiveFeed orders={snapshot.recent ?? []} />
           <Cone policy={snapshot.policy} dishes={dishes} selected={selId} onSelect={setSelected} />
           {selIndex >= 0 && <DishDetail dish={dishes[selIndex]} rank={selIndex + 1} />}
         </aside>
