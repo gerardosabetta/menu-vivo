@@ -3,9 +3,13 @@ import { createRoot } from 'react-dom/client';
 import './index.css';
 import Phone from './Phone.tsx';
 import Screen from './Screen.tsx';
+import Admin from './admin/Admin.tsx';
 
-const isScreen = window.location.pathname.replace(/\/+$/, '') === '/screen';
+const path = window.location.pathname.replace(/\/+$/, '');
+const Page = path === '/screen' ? Screen : path === '/admin' ? Admin : Phone;
 
 createRoot(document.getElementById('root')!).render(
-  <StrictMode>{isScreen ? <Screen /> : <Phone />}</StrictMode>,
+  <StrictMode>
+    <Page />
+  </StrictMode>,
 );
