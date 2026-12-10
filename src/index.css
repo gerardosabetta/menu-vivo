@@ -219,3 +219,4 @@ h1, h2, p { margin: 0; }
 .rank-row.sold-out { opacity: .55; }
 .soldout-badge { background: var(--muted); }
 .phone { padding-bottom: 120px; }
+.login-google { background: #fff; color: var(--ink); border: 1px solid var(--line); gap: 10px; margin-top: 0; }
